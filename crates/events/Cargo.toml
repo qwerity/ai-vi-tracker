@@ -1,0 +1,14 @@
+[package]
+name = "vit-events"
+description = "Activity gating and grouping of active seconds into events"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+vit-core.workspace = true
+vit-detect.workspace = true
+
+[lints]
+workspace = true
