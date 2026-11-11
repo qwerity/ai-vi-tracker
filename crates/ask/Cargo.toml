@@ -1,0 +1,20 @@
+[package]
+name = "vit-ask"
+description = "Question answering over a stored video timeline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+vit-llm.workspace = true
+vit-store.workspace = true
+
+[dev-dependencies]
+vit-core.workspace = true
+
+[lints]
+workspace = true
