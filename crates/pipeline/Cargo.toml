@@ -1,0 +1,20 @@
+[package]
+name = "vit-pipeline"
+description = "End-to-end processing of a video into a stored timeline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+tokio.workspace = true
+vit-core.workspace = true
+vit-detect.workspace = true
+vit-events.workspace = true
+vit-llm.workspace = true
+vit-store.workspace = true
+vit-video.workspace = true
+
+[lints]
+workspace = true
