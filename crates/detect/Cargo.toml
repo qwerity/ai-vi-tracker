@@ -1,0 +1,16 @@
+[package]
+name = "vit-detect"
+description = "Local object detection with a YOLO model through ONNX Runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+image.workspace = true
+ort.workspace = true
+thiserror.workspace = true
+vit-core.workspace = true
+
+[lints]
+workspace = true
