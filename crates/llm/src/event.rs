@@ -1,0 +1,198 @@
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use vit_core::{Lighting, SecondUnit};
+use vit_events::Event;
+
+use crate::{ChatClient, LlmError};
+
+/// Instructions given to the model for every event.
+pub const EVENT_PROMPT: &str = "You describe CCTV footage for a searchable timeline. You receive one \
+frame per second of a short event, in time order; each frame is labelled with its second of the video. \
+Write one entry for every labelled second. Every entry must stand on its own: restate who is present, \
+what each person is doing, and everything they carry, hold, push, pull or ride (in actors, actions and \
+objects), even when nothing changed since the previous second. Name objects specifically (for example \
+mattress, wheelie bin, shopping trolley, bag, branches) rather than as generic items. Report only what is \
+visible. Describe people by clothing and appearance; never guess identity. A label may say the camera \
+moved in that second; then mention the camera movement in that entry's environment_change. Describe the environment once: where we are, the background and the \
+fixed objects. Compare the first and the last frame carefully: list in left_behind every object that is \
+in the scene at the end but was not there at the start (bags, waste, furniture, anything put down or \
+uncovered), and in removed everything that was there at the start and is gone at the end, each with the \
+second in which that change first shows. In each \
+entry's environment_change say what in the setting changed in that second (an object left or uncovered, \
+the camera moving, lighting) or leave it empty. Read each frame's burned-in \
+timestamp exactly and in full as shown (date, time and weekday), and the camera label. Reply with a single JSON object matching the schema.";
+
+/// What happens in one second of an event.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EventSecond {
+    pub second: u32,
+    pub caption: String,
+    pub actors: Vec<String>,
+    pub actions: Vec<String>,
+    pub objects: Vec<String>,
+    pub change: String,
+    pub environment_change: String,
+    pub overlay_timestamp: Option<String>,
+}
+
+/// A model's account of one event.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EventDescription {
+    pub summary: String,
+    pub environment: String,
+    pub lighting: Lighting,
+    pub camera_name: Option<String>,
+    pub seconds: Vec<EventSecond>,
+    pub left_behind: Vec<SceneChange>,
+    pub removed: Vec<SceneChange>,
+}
+
+/// An object that appeared in or disappeared from the scene during an event.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SceneChange {
+    /// Short name of the object, e.g. "mattress leaning against the cabinet".
+    pub item: String,
+    /// Second of the video in which the change is first visible.
+    pub second: u32,
+}
+
+impl EventDescription {
+    /// Names of the objects left in the scene by this event.
+    #[must_use]
+    pub fn left_items(&self) -> Vec<String> {
+        self.left_behind.iter().map(|change| change.item.clone()).collect()
+    }
+
+    /// Names of the objects that were in the scene before this event and are gone after it.
+    #[must_use]
+    pub fn removed_items(&self) -> Vec<String> {
+        self.removed.iter().map(|change| change.item.clone()).collect()
+    }
+}
+
+/// JSON schema the model's reply must follow.
+#[must_use]
+pub fn event_schema() -> Value {
+    let strings = json!({"type": "array", "items": {"type": "string"}});
+    let optional = json!({"anyOf": [{"type": "string"}, {"type": "null"}]});
+    let second = json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["second", "caption", "actors", "actions", "objects", "change",
+                     "environment_change", "overlay_timestamp"],
+        "properties": {
+            "second": {"type": "integer"},
+            "caption": {"type": "string", "description": "One or two factual sentences on what happens this second."},
+            "actors": strings,
+            "actions": strings,
+            "objects": strings,
+            "change": {"type": "string", "description": "What changed since the previous second; empty if nothing."},
+            "environment_change": {"type": "string", "description": "How the setting changed this second; or empty."},
+            "overlay_timestamp": optional,
+        },
+    });
+    let changes = |description: &str| {
+        json!({
+            "type": "array",
+            "description": description,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item", "second"],
+                "properties": {"item": {"type": "string"}, "second": {"type": "integer"}},
+            },
+        })
+    };
+    // Field order matters: the model writes fields in this order, so the per-second walk-through
+    // comes before the lists that depend on having compared the whole event.
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["summary", "environment", "lighting", "camera_name", "seconds", "left_behind", "removed"],
+        "properties": {
+            "summary": {"type": "string", "description": "Two or three sentences on what happened in the event."},
+            "environment": {"type": "string", "description": "Where we are: setting, background, fixed objects."},
+            "lighting": {"type": "string", "enum": Lighting::ALL.map(Lighting::as_str)},
+            "camera_name": optional,
+            "seconds": {"type": "array", "items": second},
+            "left_behind": changes("Objects present in the last frame but not in the first, each with the \
+                 second in which it first appears or is put down."),
+            "removed": changes("Objects present in the first frame but gone in the last, each with the \
+                 second in which it is last seen."),
+        },
+    })
+}
+
+async fn event_messages(
+    units: &[SecondUnit],
+    event: &Event,
+    camera_moved: &[bool],
+) -> Result<Value, LlmError> {
+    let mut content = Vec::with_capacity(event.frames.len() * 2);
+    for (unit_index, frame) in event.units.iter().zip(&event.frames) {
+        let bytes = tokio::fs::read(&frame.path)
+            .await
+            .map_err(|source| LlmError::Frame { path: frame.path.display().to_string(), source })?;
+        let second = units.get(*unit_index).map_or(0, |unit| unit.second);
+        let moved = camera_moved.get(*unit_index).copied().unwrap_or(false);
+        let label =
+            if moved { format!("Second {second} (the camera moved):") } else { format!("Second {second}:") };
+        content.push(json!({"type": "text", "text": label}));
+        let url = format!("data:image/jpeg;base64,{}", STANDARD.encode(bytes));
+        content.push(json!({"type": "image_url", "image_url": {"url": url}}));
+    }
+    Ok(json!([
+        {"role": "system", "content": EVENT_PROMPT},
+        {"role": "user", "content": content},
+    ]))
+}
+
+/// Asks the model to describe one event.
+///
+/// `camera_moved` is parallel to `units`; seconds marked there are labelled
+/// as such so the model can report the movement.
+///
+/// # Errors
+/// Returns an [`LlmError`] if a frame cannot be read or the call fails.
+pub async fn describe_event(
+    client: &ChatClient,
+    units: &[SecondUnit],
+    event: &Event,
+    camera_moved: &[bool],
+) -> Result<EventDescription, LlmError> {
+    let messages = event_messages(units, event, camera_moved).await?;
+    let label = format!("event {}", event.index);
+    client.complete_json(messages, "event_description", event_schema(), &label).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn schema_requires_every_field_and_forbids_extras() {
+        let schema = event_schema();
+        assert_eq!(schema["additionalProperties"], json!(false));
+        let required: Vec<&str> =
+            schema["required"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+        let properties = schema["properties"].as_object().expect("invariant: schema has properties");
+        assert_eq!(required.len(), properties.len());
+        assert_eq!(schema["properties"]["seconds"]["items"]["additionalProperties"], json!(false));
+        let order: Vec<&String> = properties.keys().collect();
+        let position = |name: &str| order.iter().position(|key| *key == name);
+        assert!(position("summary") < position("seconds"));
+        assert!(position("seconds") < position("left_behind"));
+    }
+
+    #[test]
+    fn description_parses_from_a_model_reply() {
+        let reply = r#"{"summary":"s","environment":"yard","lighting":"night_ir","camera_name":null,
+            "left_behind":[{"item":"bag","second":4}],"removed":[],"seconds":[{"second":4,"caption":"c","actors":[],
+            "actions":[],"objects":[],"change":"","environment_change":"","overlay_timestamp":null}]}"#;
+        let parsed: EventDescription = crate::extract_json(reply).expect("invariant: valid fixture");
+        assert_eq!(parsed.lighting, Lighting::NightIr);
+        assert_eq!(parsed.seconds[0].second, 4);
+    }
+}
