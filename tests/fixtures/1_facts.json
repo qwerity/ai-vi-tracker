@@ -1,0 +1,23 @@
+[
+ {"name": "truck present", "start": 0, "end": 5, "pattern": "truck|lorry|van\\b|tipper|pickup"},
+ {"name": "green cover on truck", "start": 0, "end": 5, "pattern": "green"},
+ {"name": "person enters cab", "start": 0, "end": 0, "pattern": "person|man|driver|someone|individual"},
+ {"name": "truck drives away", "start": 5, "end": 6, "pattern": "driv|pull|leav|mov|depart|exit|away"},
+ {"name": "waste pile by cabinet", "start": 6, "end": 9, "pattern": "pile|branch|waste|rubbish|debris|garbage|trash|litter|cuttings|dump", "fields": ["caption", "objects", "change", "environment", "environment_change"]},
+ {"name": "waste pile flagged as environment change", "start": 5, "end": 7, "pattern": "pile|branch|waste|rubbish|debris|garbage|trash|cuttings|dump", "fields": ["environment_change"], "mode": "any"},
+ {"name": "person in red or maroon", "start": 10, "end": 22, "pattern": "red|maroon|burgundy|crimson"},
+ {"name": "trolley", "start": 12, "end": 22, "pattern": "trolley|cart|stroller|pram|pushchair|suitcase|wheeled"},
+ {"name": "white bag carried", "start": 10, "end": 22, "pattern": "bag"},
+ {"name": "camera pan reported", "start": 10, "end": 14, "pattern": "pan|camera|framing|viewpoint|view (has )?(shift|mov)|cut|different (view|angle)", "fields": ["environment_change"], "mode": "any"},
+ {"name": "person at cabinet", "start": 22, "end": 24, "pattern": "cabinet|box|shed|substation|kiosk|structure|unit|bin\\b|enclosure|hut"},
+ {"name": "cut reported at clip start", "start": 10, "end": 10, "pattern": "cut|different|new (view|scene|recording|location|angle)|switch|chang", "fields": ["environment_change"], "mode": "any"},
+ {"name": "night person with bag", "start": 28, "end": 33, "pattern": "bag|sack|carr|holding"},
+ {"name": "night person walking", "start": 27, "end": 30, "pattern": "walk|mov|approach|head"},
+ {"name": "bag left at cabinet at night", "start": 36, "end": 40, "pattern": "bag|sack|object|item", "fields": ["caption", "objects", "change", "environment", "environment_change"]},
+ {"name": "bag left flagged as environment change at night", "start": 34, "end": 37, "pattern": "bag|sack|object|item", "fields": ["environment_change"], "mode": "any"},
+ {"name": "mattress", "start": 42, "end": 49, "pattern": "mattress", "fields": ["caption", "objects", "change", "environment", "environment_change"]},
+ {"name": "person with mattress", "start": 42, "end": 43, "pattern": "person|man|woman|someone|individual"},
+ {"name": "mattress left flagged as environment change", "start": 41, "end": 44, "pattern": "mattress", "fields": ["environment_change"], "mode": "any"},
+ {"name": "person leaves mattress", "start": 43, "end": 44, "pattern": "walk|leav|away|depart|exit"},
+ {"name": "environment described", "start": 0, "end": 49, "pattern": "\\w{4,}.*\\w{4,}.*\\w{4,}", "fields": ["environment"]}
+]
