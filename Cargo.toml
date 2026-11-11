@@ -1,0 +1,48 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "MIT"
+
+[workspace.dependencies]
+vit-core = { path = "crates/core" }
+vit-video = { path = "crates/video" }
+vit-detect = { path = "crates/detect" }
+vit-events = { path = "crates/events" }
+vit-llm = { path = "crates/llm" }
+vit-store = { path = "crates/store" }
+vit-ask = { path = "crates/ask" }
+vit-pipeline = { path = "crates/pipeline" }
+vit-server = { path = "crates/server" }
+
+anyhow = "1.0.104"
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "multipart", "query", "tokio"] }
+base64 = { version = "0.23.1", default-features = false, features = ["std"] }
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+clap = { version = "4.6.7", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "env"] }
+futures = { version = "0.3.34", default-features = false, features = ["std"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg"] }
+ort = { version = "2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-rustls", "ndarray", "coreml"] }
+ndarray = { version = "0.17.2", default-features = false, features = ["std"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+rusqlite = { version = "0.42.0", default-features = false, features = ["bundled"] }
+serde = { version = "1.0.229", default-features = false, features = ["std", "derive"] }
+# preserve_order keeps JSON schema fields in written order; models fill fields in that order.
+serde_json = { version = "1.0.154", default-features = false, features = ["std", "preserve_order"] }
+tempfile = { version = "3.27.0", default-features = false }
+thiserror = { version = "2.0.21", default-features = false, features = ["std"] }
+tokio = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "macros", "fs", "io-util", "sync", "time", "net"] }
+tower = { version = "0.5.3", default-features = false, features = ["util"] }
+tower-http = { version = "0.7.1", default-features = false, features = ["fs"] }
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["std", "fmt", "ansi", "env-filter"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
