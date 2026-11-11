@@ -1,0 +1,187 @@
+use std::path::{Path as FsPath, PathBuf};
+
+use axum::extract::{DefaultBodyLimit, Multipart, Path, Request, State};
+use axum::response::{Html, IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use tokio::io::AsyncWriteExt;
+use tower::ServiceExt;
+use tower_http::services::ServeFile;
+use vit_ask::{Answer, answer_question, gather_context};
+use vit_store::{TimelineRow, Video};
+
+use crate::AppState;
+use crate::error::ApiError;
+use crate::jobs::{new_video_id, process_in_background};
+
+const INDEX_HTML: &str = include_str!("../ui/index.html");
+const MAX_UPLOAD_BYTES: usize = 8 * 1024 * 1024 * 1024;
+const VIDEO_EXTENSIONS: [&str; 7] = ["mp4", "mov", "m4v", "mkv", "webm", "avi", "ts"];
+
+/// Builds the application's routes.
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .route("/", get(|| async { Html(INDEX_HTML) }))
+        .route("/api/videos", get(list_videos).post(upload_video))
+        .route("/api/videos/{id}", get(get_video))
+        .route("/api/videos/{id}/timeline", get(get_timeline))
+        .route("/api/videos/{id}/file", get(get_file))
+        .route("/api/videos/{id}/ask", post(ask))
+        .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
+        .with_state(state)
+}
+
+async fn blocking<T, E, F>(task: F) -> Result<T, ApiError>
+where
+    T: Send + 'static,
+    E: Into<ApiError> + Send + 'static,
+    F: FnOnce() -> Result<T, E> + Send + 'static,
+{
+    tokio::task::spawn_blocking(task).await?.map_err(Into::into)
+}
+
+async fn list_videos(State(state): State<AppState>) -> Result<Json<Vec<Video>>, ApiError> {
+    Ok(Json(blocking(move || state.store.videos()).await?))
+}
+
+/// Returns the lower-case extension if the file name looks like a video.
+fn video_extension(file_name: &str) -> Option<String> {
+    let extension = FsPath::new(file_name).extension()?.to_str()?.to_lowercase();
+    VIDEO_EXTENSIONS.contains(&extension.as_str()).then_some(extension)
+}
+
+/// Keeps only the final path component, so an upload cannot name a directory.
+fn display_name(file_name: &str) -> String {
+    let name = file_name.rsplit(['/', '\\']).next().unwrap_or(file_name).trim();
+    if name.is_empty() { "video".to_owned() } else { name.chars().take(200).collect() }
+}
+
+async fn save_upload(
+    mut field: axum::extract::multipart::Field<'_>,
+    target: &FsPath,
+) -> Result<u64, ApiError> {
+    let mut file = tokio::fs::File::create(target).await?;
+    let mut written = 0_u64;
+    while let Some(chunk) =
+        field.chunk().await.map_err(|error| ApiError::BadRequest(format!("upload interrupted: {error}")))?
+    {
+        file.write_all(&chunk).await?;
+        written += chunk.len() as u64;
+    }
+    file.flush().await?;
+    Ok(written)
+}
+
+async fn upload_video(
+    State(state): State<AppState>,
+    mut multipart: Multipart,
+) -> Result<Json<Video>, ApiError> {
+    let bad_request =
+        |error: axum::extract::multipart::MultipartError| ApiError::BadRequest(error.to_string());
+    while let Some(field) = multipart.next_field().await.map_err(bad_request)? {
+        if field.name() != Some("file") {
+            continue;
+        }
+        let file_name = field.file_name().unwrap_or_default().to_owned();
+        let extension = video_extension(&file_name).ok_or_else(|| {
+            ApiError::BadRequest(format!(
+                "unsupported file type; expected one of {}",
+                VIDEO_EXTENSIONS.join(", ")
+            ))
+        })?;
+        let id = new_video_id(&state);
+        let folder = state.data_dir.join("videos").join(&id);
+        tokio::fs::create_dir_all(&folder).await?;
+        let target = folder.join(format!("source.{extension}"));
+        if save_upload(field, &target).await? == 0 {
+            tokio::fs::remove_dir_all(&folder).await?;
+            return Err(ApiError::BadRequest("the uploaded file is empty".to_owned()));
+        }
+        let (store, video_id, name) = (state.store.clone(), id.clone(), display_name(&file_name));
+        let path = target.display().to_string();
+        let video = blocking(move || {
+            store.insert_video(&video_id, &name, &path)?;
+            store.video(&video_id)
+        })
+        .await?;
+        process_in_background(state, id, target);
+        return Ok(Json(video));
+    }
+    Err(ApiError::BadRequest("no file field in the upload".to_owned()))
+}
+
+async fn get_video(State(state): State<AppState>, Path(id): Path<String>) -> Result<Json<Value>, ApiError> {
+    let (video, events) = blocking(move || {
+        let video = state.store.video(&id)?;
+        let events = state.store.events(&id)?;
+        Ok::<_, vit_store::StoreError>((video, events))
+    })
+    .await?;
+    Ok(Json(json!({ "video": video, "events": events })))
+}
+
+async fn get_timeline(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Vec<TimelineRow>>, ApiError> {
+    Ok(Json(
+        blocking(move || {
+            state.store.video(&id)?;
+            state.store.timeline(&id)
+        })
+        .await?,
+    ))
+}
+
+async fn get_file(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    request: Request,
+) -> Result<Response, ApiError> {
+    let video = blocking(move || state.store.video(&id)).await?;
+    let path = PathBuf::from(video.path);
+    if !path.is_file() {
+        return Err(ApiError::NotFound("the video file is no longer on disk".to_owned()));
+    }
+    match ServeFile::new(path).oneshot(request).await {
+        Ok(response) => Ok(response.into_response()),
+        Err(never) => match never {},
+    }
+}
+
+#[derive(Deserialize)]
+struct AskRequest {
+    question: String,
+}
+
+async fn ask(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(request): Json<AskRequest>,
+) -> Result<Json<Answer>, ApiError> {
+    let (store, question) = (state.store.clone(), request.question.clone());
+    let context = blocking(move || gather_context(&store, &id, &question)).await?;
+    Ok(Json(answer_question(&state.ask, &context, &request.question).await?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_video_extensions_are_accepted() {
+        assert_eq!(video_extension("Clip.MP4").as_deref(), Some("mp4"));
+        assert_eq!(video_extension("a.b.webm").as_deref(), Some("webm"));
+        assert_eq!(video_extension("notes.txt"), None);
+        assert_eq!(video_extension("no_extension"), None);
+    }
+
+    #[test]
+    fn display_name_drops_directories_and_is_never_empty() {
+        assert_eq!(display_name("../../etc/passwd.mp4"), "passwd.mp4");
+        assert_eq!(display_name("C:\\videos\\cam.mov"), "cam.mov");
+        assert_eq!(display_name("  "), "video");
+    }
+}

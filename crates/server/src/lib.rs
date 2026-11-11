@@ -1,0 +1,76 @@
+//! Local web server: upload a video, watch it being processed, browse its
+//! timeline and ask questions about it.
+
+mod error;
+mod jobs;
+mod routes;
+
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::AtomicU64;
+
+use tokio::sync::Semaphore;
+use vit_llm::ChatClient;
+use vit_pipeline::PipelineConfig;
+use vit_store::Store;
+
+pub use jobs::{new_video_id, process_in_background};
+pub use routes::router;
+
+/// Shared state of the server; cheap to clone.
+#[derive(Clone)]
+pub struct AppState {
+    pub store: Store,
+    /// Uploaded videos and their frames live under this directory.
+    pub data_dir: PathBuf,
+    /// Model client used to describe events.
+    pub describe: Arc<ChatClient>,
+    /// Model client used to answer questions.
+    pub ask: Arc<ChatClient>,
+    pub config: Arc<PipelineConfig>,
+    /// One video is processed at a time; the detector uses all cores.
+    pub queue: Arc<Semaphore>,
+    pub counter: Arc<AtomicU64>,
+}
+
+impl AppState {
+    /// Builds the state with an empty processing queue.
+    #[must_use]
+    pub fn new(
+        store: Store,
+        data_dir: PathBuf,
+        describe: Arc<ChatClient>,
+        ask: Arc<ChatClient>,
+        config: Arc<PipelineConfig>,
+    ) -> Self {
+        Self {
+            store,
+            data_dir,
+            describe,
+            ask,
+            config,
+            queue: Arc::new(Semaphore::new(1)),
+            counter: Arc::new(AtomicU64::new(0)),
+        }
+    }
+}
+
+/// Serves the UI and API on `address` until the process is stopped.
+///
+/// Videos left half-processed by an earlier run are marked failed first.
+///
+/// # Errors
+/// Returns an I/O error if the address cannot be bound or the server stops abnormally.
+pub async fn serve(state: AppState, address: SocketAddr) -> std::io::Result<()> {
+    let store = state.store.clone();
+    match tokio::task::spawn_blocking(move || store.fail_interrupted()).await {
+        Ok(Ok(count)) if count > 0 => tracing::warn!(count, "marked interrupted videos as failed"),
+        Ok(Ok(_)) => {}
+        Ok(Err(error)) => tracing::error!(%error, "could not check for interrupted videos"),
+        Err(error) => tracing::error!(%error, "startup task failed"),
+    }
+    let listener = tokio::net::TcpListener::bind(address).await?;
+    tracing::info!("listening on http://{address}");
+    axum::serve(listener, router(state)).await
+}
