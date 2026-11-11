@@ -1,0 +1,234 @@
+//! Command line entry point: run the web UI, process one video, or ask a question.
+
+use std::collections::HashMap;
+use std::io::Write as _;
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use anyhow::{Context as _, bail};
+use clap::{Args, Parser, Subcommand};
+use vit_ask::{answer_question, gather_context};
+use vit_llm::{ChatClient, ChatOptions};
+use vit_pipeline::{PipelineConfig, new_video_id, process_video, store_processed};
+use vit_server::AppState;
+use vit_store::{Status, Store};
+
+#[derive(Parser)]
+#[command(version, about)]
+struct Cli {
+    #[command(flatten)]
+    common: Common,
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Args)]
+struct Common {
+    /// Folder for the database, uploaded videos and sampled frames.
+    #[arg(long, global = true, default_value = "data")]
+    data_dir: PathBuf,
+    /// ONNX detector model.
+    #[arg(long, global = true, default_value = "models/yolo26s.onnx")]
+    detector: PathBuf,
+    /// Model that describes events.
+    #[arg(long, global = true, default_value = "anthropic/claude-haiku-5.5")]
+    describe_model: String,
+    /// Model that answers questions.
+    #[arg(long, global = true, default_value = "anthropic/claude-haiku-5.5")]
+    ask_model: String,
+    /// Name of the variable holding the API key, read from the environment or the env file.
+    #[arg(long, global = true, default_value = "OPENROUTER_API_KEY")]
+    api_key_name: String,
+    /// File with KEY=VALUE lines to read the API key from when it is not in the environment.
+    #[arg(long, global = true, default_value = ".env")]
+    env_file: PathBuf,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Start the web UI.
+    Serve {
+        #[arg(long, default_value = "127.0.0.1:8080")]
+        address: SocketAddr,
+    },
+    /// Process one video file and store its timeline.
+    Process {
+        video: PathBuf,
+        /// Also write the timeline as JSON lines to this file.
+        #[arg(long)]
+        export: Option<PathBuf>,
+    },
+    /// Ask a question about a processed video.
+    Ask { video_id: String, question: String },
+}
+
+/// Reads `KEY=VALUE` lines; blank lines and `#` comments are skipped, quotes around values removed.
+fn parse_env_file(text: &str) -> HashMap<String, String> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .filter_map(|line| line.split_once('='))
+        .map(|(key, value)| {
+            let value = value.trim();
+            let unquoted = value
+                .strip_prefix('"')
+                .and_then(|rest| rest.strip_suffix('"'))
+                .or_else(|| value.strip_prefix('\'').and_then(|rest| rest.strip_suffix('\'')))
+                .unwrap_or(value);
+            (key.trim().to_owned(), unquoted.to_owned())
+        })
+        .collect()
+}
+
+fn api_key(common: &Common) -> anyhow::Result<String> {
+    if let Ok(value) = std::env::var(&common.api_key_name)
+        && !value.is_empty()
+    {
+        return Ok(value);
+    }
+    let from_file = std::fs::read_to_string(&common.env_file)
+        .ok()
+        .and_then(|text| parse_env_file(&text).remove(&common.api_key_name))
+        .filter(|value| !value.is_empty());
+    from_file.with_context(|| {
+        format!("{} is not set in the environment or in {}", common.api_key_name, common.env_file.display())
+    })
+}
+
+fn client(model: &str, key: &str) -> anyhow::Result<Arc<ChatClient>> {
+    let client = ChatClient::new(ChatOptions::new(model, key))
+        .with_context(|| format!("could not set up the model client for {model}"))?;
+    Ok(Arc::new(client))
+}
+
+fn open_store(common: &Common) -> anyhow::Result<Store> {
+    std::fs::create_dir_all(&common.data_dir)
+        .with_context(|| format!("could not create data folder {}", common.data_dir.display()))?;
+    let path = common.data_dir.join("timeline.sqlite");
+    Store::open(&path).with_context(|| format!("could not open the database at {}", path.display()))
+}
+
+fn pipeline_config(common: &Common) -> anyhow::Result<Arc<PipelineConfig>> {
+    if !common.detector.is_file() {
+        bail!("detector model {} not found; export it first (see README)", common.detector.display());
+    }
+    Ok(Arc::new(PipelineConfig::new(common.detector.clone())))
+}
+
+async fn serve(common: &Common, address: SocketAddr) -> anyhow::Result<()> {
+    let key = api_key(common)?;
+    let state = AppState::new(
+        open_store(common)?,
+        common.data_dir.clone(),
+        client(&common.describe_model, &key)?,
+        client(&common.ask_model, &key)?,
+        pipeline_config(common)?,
+    );
+    println!("Open http://{address} in your browser");
+    vit_server::serve(state, address).await.with_context(|| format!("the server on {address} stopped"))
+}
+
+async fn process(common: &Common, video: &Path, export: Option<&Path>) -> anyhow::Result<()> {
+    let key = api_key(common)?;
+    let store = open_store(common)?;
+    let describe = client(&common.describe_model, &key)?;
+    let video = video.canonicalize().with_context(|| format!("video {} not found", video.display()))?;
+    let name = video.file_name().and_then(|n| n.to_str()).unwrap_or("video").to_owned();
+    let id = new_video_id(0);
+    let work_dir = common.data_dir.join("videos").join(&id);
+    store.insert_video(&id, &name, &video.display().to_string()).context("could not register the video")?;
+    let started = std::time::Instant::now();
+    let progress = |stage: &str| println!("[{:6.1}s] {stage}", started.elapsed().as_secs_f64());
+    let result = process_video(&video, &work_dir, describe.clone(), pipeline_config(common)?, progress).await;
+    let processed = match result {
+        Ok(processed) => processed,
+        Err(error) => {
+            store
+                .set_status(&id, Status::Failed, "", Some(&error.to_string()))
+                .context("could not record the failure")?;
+            return Err(error).with_context(|| format!("processing {} failed", video.display()));
+        }
+    };
+    store_processed(&store, &id, &processed).context("could not save the timeline")?;
+    let summary = processed.summary();
+    store.set_status(&id, Status::Done, &summary, None).context("could not mark the video done")?;
+    if let Some(path) = export {
+        let mut file =
+            std::fs::File::create(path).with_context(|| format!("could not create {}", path.display()))?;
+        for record in processed.records() {
+            let line = serde_json::to_string(&record).context("could not serialise a timeline record")?;
+            writeln!(file, "{line}").with_context(|| format!("could not write {}", path.display()))?;
+        }
+    }
+    let usage = describe.usage();
+    println!("video id: {id}");
+    println!("{summary} in {:.1}s", started.elapsed().as_secs_f64());
+    println!(
+        "model calls: {}, input tokens: {}, output tokens: {}",
+        usage.calls, usage.input_tokens, usage.output_tokens
+    );
+    for event in &processed.events {
+        println!("  [{:.1}-{:.1}s] {}", event.t_start, event.t_end, event.summary);
+        if !event.left_behind.is_empty() {
+            println!("      left behind: {}", event.left_behind.join("; "));
+        }
+    }
+    Ok(())
+}
+
+async fn ask(common: &Common, video_id: &str, question: &str) -> anyhow::Result<()> {
+    let key = api_key(common)?;
+    let store = open_store(common)?;
+    let context =
+        gather_context(&store, video_id, question).context("could not read the video's timeline")?;
+    let ask_client = client(&common.ask_model, &key)?;
+    let answer = answer_question(&ask_client, &context, question)
+        .await
+        .context("the model could not answer the question")?;
+    println!("{}", answer.answer);
+    for citation in &answer.citations {
+        println!("  [{:.1}-{:.1}s] {}", citation.t_start, citation.t_end, citation.note);
+    }
+    Ok(())
+}
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,ort=warn".into()),
+        )
+        .init();
+    let cli = Cli::parse();
+    match &cli.command {
+        Command::Serve { address } => serve(&cli.common, *address).await,
+        Command::Process { video, export } => process(&cli.common, video, export.as_deref()).await,
+        Command::Ask { video_id, question } => ask(&cli.common, video_id, question).await,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn env_file_lines_are_parsed_with_comments_and_quotes() {
+        let parsed = parse_env_file("# note\nA=1\n\nB = \"two words\"\nC='x'\nbroken line\nD=\n");
+        assert_eq!(parsed.get("A").map(String::as_str), Some("1"));
+        assert_eq!(parsed.get("B").map(String::as_str), Some("two words"));
+        assert_eq!(parsed.get("C").map(String::as_str), Some("x"));
+        assert_eq!(parsed.get("D").map(String::as_str), Some(""));
+        assert_eq!(parsed.len(), 4);
+    }
+
+    #[test]
+    fn command_line_parses_each_subcommand() {
+        let cli = Cli::try_parse_from(["vi-tracker", "process", "clip.mp4", "--export", "t.jsonl"]);
+        assert!(matches!(cli.map(|c| c.command), Ok(Command::Process { .. })));
+        let cli =
+            Cli::try_parse_from(["vi-tracker", "serve", "--address", "127.0.0.1:9000", "--data-dir", "d"]);
+        assert!(cli.is_ok());
+        assert!(Cli::try_parse_from(["vi-tracker", "ask", "only-id"]).is_err());
+    }
+}

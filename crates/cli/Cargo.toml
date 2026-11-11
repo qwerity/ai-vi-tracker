@@ -1,0 +1,22 @@
+[package]
+name = "vi-tracker"
+description = "Understand what happens in a video, second by second, and ask questions about it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing-subscriber.workspace = true
+vit-ask.workspace = true
+vit-llm.workspace = true
+vit-pipeline.workspace = true
+vit-server.workspace = true
+vit-store.workspace = true
+
+[lints]
+workspace = true
