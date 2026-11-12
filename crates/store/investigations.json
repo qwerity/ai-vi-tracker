@@ -810,7 +810,7 @@
     "question": "Decision models are very cheap and fast. Can one replace the language model for questions about a video?",
     "tested": "Cloudflare Clef and Clef-omni, and Levanto Sage2 through its Jev-compatible format. Each was given the list of a video's events and asked, per event, whether it is needed to answer the question, plus whether the answer is yes. First six questions in a script, then eight through the finished Find feature.",
     "decision": "Built as a second mode: the Find button lists the matching events in under a second. Ask still gives the written answer. Clef-omni is the default; Sage2 can be picked next to the button.",
-    "why": "A decision model returns only yes/no, a choice or a score, never text, so it cannot replace the written answer. But both models picked every needed event in all eight searches and got all three yes/no questions right, in about a tenth of the time and, for Clef-omni, about a seventh of the cost.",
+    "why": "A decision model returns only yes/no, a choice or a score, never text, so it cannot replace the written answer. But both models picked every needed event in all eight searches and got all three yes/no questions right, in about a tenth of the time and at a fraction of the cost: Clef-omni about a seventh, Sage2 about a twentieth.",
     "tables": [
       {
         "caption": "Find feature, eight searches over both videos; 19 events were needed in total",
@@ -837,7 +837,7 @@
             "5",
             "3 of 3",
             "0.9 to 1.7",
-            "price not published"
+            "$0.00006 to $0.0002"
           ],
           [
             "Claude Haiku 5.5 written answer, for comparison",
@@ -886,7 +886,7 @@
     "notes": [
       "Jev itself (TypeSafe AI) was not tested: it is behind an early-access waitlist and there is no key for it. Sage2 accepts the same request format.",
       "Where they went wrong: Clef-omni added four events without a dog to the dog-walking question and two joggers to the cyclist question. Sage2 was exact on those but added five daytime events to the 'at night' question.",
-      "Clef-omni's cost is worked out from Cloudflare's listed $0.15 per million input tokens, not from a bill. Sage2 searches show as 'not reported' on the usage page.",
+      "Costs are worked out from the listed input prices ($0.15 per million tokens for Clef-omni, $0.05 for Sage2 on its free plan), not from a bill. Sage2 searches recorded before its price was added show as 'not reported' on the usage page.",
       "The decision models see only the event summaries, not the second-by-second timeline, so they cannot find something the summary leaves out.",
       "Few questions, one run each."
     ]

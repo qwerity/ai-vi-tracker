@@ -60,7 +60,8 @@ impl DecisionClient {
         Self::new("clef-omni", "clef-omni", url, token, Some(0.15))
     }
 
-    /// Levanto Sage2 through its Jev-compatible endpoint; no public price is known.
+    /// Levanto Sage2 through its Jev-compatible endpoint, priced at $0.05 per million input
+    /// tokens. Decisions produce no output tokens, so its $1.00 output rate does not apply.
     ///
     /// # Errors
     /// Returns [`FindError::Request`] if the HTTP client cannot be built.
@@ -70,7 +71,7 @@ impl DecisionClient {
             "levanto-sage-2",
             "https://sage.levanto.ai/v1/systemone".to_owned(),
             api_key,
-            None,
+            Some(0.05),
         )
     }
 
@@ -149,9 +150,9 @@ mod tests {
     }
 
     #[test]
-    fn cost_uses_the_published_price_or_is_zero() {
+    fn cost_uses_each_models_published_input_price() {
         let clef = DecisionClient::clef_omni("account", "token").expect("client");
         assert_eq!(clef.cost_micros(3_501), 525);
-        assert_eq!(DecisionClient::sage2("key").expect("client").cost_micros(3_501), 0);
+        assert_eq!(DecisionClient::sage2("key").expect("client").cost_micros(4_376), 219);
     }
 }
