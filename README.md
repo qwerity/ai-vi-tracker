@@ -37,6 +37,8 @@ vi-tracker process VIDEO [--export timeline.jsonl]   # analyse one file, print i
 vi-tracker ask VIDEO_ID "What was left by the cabinet?"
 vi-tracker find VIDEO_ID "Is there a propane truck?" [--finder clef-omni|sage-2]
 vi-tracker serve [--address 127.0.0.1:8080]
+vi-tracker score --fixture 1 timeline.jsonl...        # facts found against the ground truth
+vi-tracker bench VIDEO --fixture 1 [--runs 3]         # process N times: facts, time and cost per run
 ```
 
 Options for every command: `--data-dir` (default `data`), `--detector`, `--describe-model`
@@ -44,10 +46,11 @@ and `--ask-model` (default `anthropic/claude-haiku-5.5`), `--api-key-name`, `--e
 
 ## Detector model
 
-`models/yolo26s.onnx` is exported once from the Ultralytics weights with a fixed 1920x1088 input:
+`models/yolo26s.onnx` is exported once from the Ultralytics weights with a fixed 1920x1088 input.
+This is the only step that needs Python (through `uv`), and only when the file has to be made again:
 
 ```
-uv run --group cv python -c "from ultralytics import YOLO; YOLO('yolo26s.pt').export(format='onnx', imgsz=[1088, 1920], opset=17, simplify=True)"
+uvx --from ultralytics --with onnx --with onnxslim --with onnxruntime python -c "from ultralytics import YOLO; YOLO('yolo26s.pt').export(format='onnx', imgsz=[1088, 1920], opset=17, simplify=True)"
 mv yolo26s.onnx models/
 ```
 
@@ -63,16 +66,31 @@ mv yolo26s.onnx models/
 | `crates/store` (`vit-store`) | SQLite knowledge base with full-text search |
 | `crates/ask` (`vit-ask`) | Question answering over a stored timeline |
 | `crates/find` (`vit-find`) | Finding the events that match a question with a decision model |
+| `crates/score` (`vit-score`) | Scoring a timeline against a ground truth and fact list |
 | `crates/pipeline` (`vit-pipeline`) | End-to-end processing of one video |
 | `crates/server` (`vit-server`) | Web server and the browser UI (`ui/index.html`) |
 | `crates/cli` (`vi-tracker`) | The binary |
 
 The test videos and the detector model are not in git (size). `tests/fixtures/1_*.mp4` come from
 the Facebook video named in `HANDOFF.md` via `yt-dlp`; `2_1080p.mp4` was supplied separately.
-Score an exported timeline with `uv run python scripts/score_runs.py 1 timeline.jsonl`.
 
-`src/vi_tracker`, `tests/` and `scripts/` hold the Python reference implementation, the scorer,
-the ground truth and the model benchmarks. See `HANDOFF.md` for measurements and history.
+## Measuring changes
+
+`tests/fixtures/` holds a hand-written ground truth and a list of facts for each test video.
+A fact is a keyword pattern that must appear in the description of given seconds.
+
+```
+vi-tracker process VIDEO --export run.jsonl && vi-tracker score --fixture 1 run.jsonl
+vi-tracker bench tests/fixtures/1_1080p_5001k.mp4 --fixture 1 --runs 5
+vi-tracker bench tests/fixtures/1_1080p_5001k.mp4 --fixture 1 --describe-model google/gemma-4-26b-a4b-it
+```
+
+`score` prints the share of facts found, the accuracy of timestamp, camera name and lighting,
+how many active seconds the gate missed, and the facts not fully found. `bench` processes the
+video several times without storing it and adds time per step and cost per run, then the
+average, lowest and highest score. Results vary between runs (87% to 100% on the first video),
+so compare averages of several runs, not single runs. For your own video, pass `--truth` and
+`--facts` instead of `--fixture`.
 
 ## Development
 

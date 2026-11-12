@@ -1,15 +1,12 @@
-.venv/
-__pycache__/
-*.pyc
-out/
-.env
-*.pt
 target/
 data/
+.env
 
-# Large or reproducible binaries: see README for how to obtain them
+# Large binaries: see README for how to obtain them
 tests/fixtures/*.mp4
 !tests/fixtures/1_360p_sd.mp4
 models/*.onnx
-weights/
-mobileclip2_b.ts
+*.pt
+
+# Leftovers of the removed Python code
+__pycache__/

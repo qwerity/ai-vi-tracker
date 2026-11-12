@@ -76,16 +76,26 @@ while reading model output, so the scores are not an independent measurement.
 | `SAGE_API_KEY` | Find with Sage2 |
 | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, `OPENAI_API_KEY`, `META_API_KEY` | not used by the Rust program |
 
-## Python code
+## Measuring and comparing
 
-`src/vi_tracker`, `tests/*.py`, `scripts/`, `pyproject.toml` and `uv.lock` are the earlier
-Python implementation and the experiment scripts. The Rust program does not need them to run.
-Two things still depend on them:
+Everything is in the Rust binary; the earlier Python code was removed on 2026-11-12.
 
-- **Scoring.** `scripts/score_runs.py` (with `src/vi_tracker/evaluate.py`) is the only scorer;
-  there is no Rust one. Without it the "facts found" figures cannot be reproduced.
-- **The detector export.** `models/yolo26s.onnx` is made with the Ultralytics Python package
-  (command in `README.md`). The file already exists; a new export needs Python again.
+- `vi-tracker score --fixture N timeline.jsonl` scores an exported timeline against
+  `tests/fixtures/N_ground_truth.jsonl` and `N_facts.json`. It was checked against the old
+  Python scorer on both stored runs and gave identical results.
+- `vi-tracker bench VIDEO --fixture N --runs K` processes a video K times without storing it
+  and reports facts found, time per step and cost per run, plus the average and range. Add
+  `--describe-model` to compare models.
+- `vi-tracker ask` and `find` print time, tokens and cost, for comparing question models.
+
+Not ported, because they were one-off experiments whose conclusions are on the Investigations
+page: the detector benchmarks, the text-prompted detector tests, the tagger tests, whole-video
+input, the scripts that generated the ground truth files, and the six-question model
+comparison. The ground truth and fact files themselves are kept. They are in git history
+before the removal if needed.
+
+One step still needs Python: re-exporting `models/yolo26s.onnx` (command in `README.md`). The
+file already exists.
 
 ## Known weak points
 
@@ -105,7 +115,7 @@ Two things still depend on them:
   30–40% less wall time); one ffmpeg process for cuts and frames; loading the detector while
   frames are sampled.
 - Deleting a video or cancelling a run from the UI.
-- A Rust scorer, and automated tests for the HTTP handlers and for the detector on real frames.
+- Automated tests for the HTTP handlers and for the detector on real frames.
 - Long, mostly idle footage has not been measured, so the saving from the gate on a normal
   camera is unknown.
 - Not tested: SAM 3.1 (gated weights), Moondream (blocked), Jev itself (waitlist), Gemini's
@@ -122,7 +132,9 @@ Two things still depend on them:
   it empty for every event.
 - The exported ONNX model is not the end-to-end variant: its output is `[1, 84, 42840]`, so
   score filtering and non-maximum suppression are done in `vit-detect`.
-- `ort` 2.0.0-rc.15 needs an explicit environment (`ort::environment::init().build()`).
+- `ort` 2.0.0-rc.15 needs an explicit environment and allows only one per process, so
+  `vit-detect` creates it once and shares it. Before that fix a second video in the same
+  process failed to load the detector.
 - OpenRouter reports the cost of each call in `usage.cost`; that is what the usage page shows.
   Clef-omni and Sage2 costs are worked out from their listed input prices.
 - Pixel-change motion detection fails on outdoor footage: wind in foliage changes more pixels
