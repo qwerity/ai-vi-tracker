@@ -432,7 +432,10 @@ Cost for video 2: about 1.06M input and 0.08M output tokens, roughly $0.15.
 - **The gate still keeps about 105 idle seconds on video 2** (372 described against 264
   active). Most is padding and gap bridging; some are distant vehicles the ground truth
   ignores.
-- **Run-to-run spread is about 5 points** on video 1.
+- **Run-to-run spread is about 13 points** on video 1: seven runs of the same build gave
+  87.3%, 91.3%, 95.2%, 95.7%, 97.6%, 98.8% and 100%. Rows, shots and events were identical;
+  only the model's wording differed (mostly the night bag and whether the mattress is
+  reported as left behind).
 - **Both ground truths were written by the same model family that is being scored**, from
   the same frames, and the fact patterns were tuned while looking at model output. The
   numbers show the pipeline reports what the ground truth contains; they are not an
@@ -453,3 +456,19 @@ configurable overlay timestamp format (only `DD/MM/YYYY HH:MM:SS` is extrapolate
 motion thresholds as options; moving `expand.rs` out of `vit-llm`; keeping one detector
 session across videos; decoding frames on a worker thread; removing the write-only `shots`
 table; narrowing the crates' public surface.
+
+### Second cleanup pass (same four reviews, 2026-11-12)
+
+Applied: `Store::search` returns row positions, so `vit-ask` no longer re-finds hits by
+comparing times; store rows read in one pass; `video_dir` owns the `data/videos/<id>` layout
+for the CLI and server; the CLI marks a video failed when saving the timeline fails, as the
+server does; export writes buffered without cloning records (`Processed::records` removed);
+separate constant for "a weak person box has moved"; one timestamp output format constant;
+API errors reuse the library error text; frame base64 written straight into the data URL;
+the UI highlights only the row that changed; unused `futures`, `ndarray` and `tempfile`
+dependencies dropped.
+
+Not done, worth doing next for speed: describe each shot's events while later shots are
+still being gated (estimated 30-40% less wall time; a larger change); one ffmpeg process for
+cuts and frames; loading the detector while frames are sampled; sharing the request body
+between retries.

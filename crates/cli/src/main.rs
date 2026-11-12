@@ -1,7 +1,7 @@
 //! Command line entry point: run the web UI, process one video, or ask a question.
 
 use std::collections::HashMap;
-use std::io::Write as _;
+use std::io::{BufWriter, Write as _};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -10,7 +10,7 @@ use anyhow::{Context as _, bail};
 use clap::{Args, Parser, Subcommand};
 use vit_ask::{answer_question, gather_context};
 use vit_llm::{ChatClient, ChatOptions};
-use vit_pipeline::{PipelineConfig, new_video_id, process_video, store_processed};
+use vit_pipeline::{PipelineConfig, new_video_id, process_video, store_processed, video_dir};
 use vit_server::AppState;
 use vit_store::{Status, Store};
 
@@ -136,11 +136,17 @@ async fn process(common: &Common, video: &Path, export: Option<&Path>) -> anyhow
     let video = video.canonicalize().with_context(|| format!("video {} not found", video.display()))?;
     let name = video.file_name().and_then(|n| n.to_str()).unwrap_or("video").to_owned();
     let id = new_video_id(0);
-    let work_dir = common.data_dir.join("videos").join(&id);
+    let work_dir = video_dir(&common.data_dir, &id);
     store.insert_video(&id, &name, &video.display().to_string()).context("could not register the video")?;
     let started = std::time::Instant::now();
     let progress = |stage: &str| println!("[{:6.1}s] {stage}", started.elapsed().as_secs_f64());
-    let result = process_video(&video, &work_dir, describe.clone(), pipeline_config(common)?, progress).await;
+    let result = async {
+        let config = pipeline_config(common)?;
+        let processed = process_video(&video, &work_dir, describe.clone(), config, progress).await?;
+        store_processed(&store, &id, &processed).context("could not save the timeline")?;
+        Ok::<_, anyhow::Error>(processed)
+    }
+    .await;
     let processed = match result {
         Ok(processed) => processed,
         Err(error) => {
@@ -150,16 +156,17 @@ async fn process(common: &Common, video: &Path, export: Option<&Path>) -> anyhow
             return Err(error).with_context(|| format!("processing {} failed", video.display()));
         }
     };
-    store_processed(&store, &id, &processed).context("could not save the timeline")?;
     let summary = processed.summary();
     store.set_status(&id, Status::Done, &summary, None).context("could not mark the video done")?;
     if let Some(path) = export {
-        let mut file =
+        let file =
             std::fs::File::create(path).with_context(|| format!("could not create {}", path.display()))?;
-        for record in processed.records() {
-            let line = serde_json::to_string(&record).context("could not serialise a timeline record")?;
+        let mut file = BufWriter::new(file);
+        for row in &processed.rows {
+            let line = serde_json::to_string(&row.record).context("could not serialise a timeline record")?;
             writeln!(file, "{line}").with_context(|| format!("could not write {}", path.display()))?;
         }
+        file.flush().with_context(|| format!("could not write {}", path.display()))?;
     }
     let usage = describe.usage();
     println!("video id: {id}");

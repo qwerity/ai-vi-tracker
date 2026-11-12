@@ -1995,7 +1995,6 @@ dependencies = [
  "axum",
  "serde",
  "serde_json",
- "tempfile",
  "tokio",
  "tower",
  "tower-http 0.7.1",
@@ -2024,7 +2023,6 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
- "tempfile",
  "thiserror",
  "vit-core",
 ]

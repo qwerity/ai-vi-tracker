@@ -12,6 +12,8 @@ const VEHICLES: [&str; 5] = ["car", "truck", "bus", "motorcycle", "bicycle"];
 const MIN_VEHICLE_AREA: f32 = 0.01;
 /// A box overlapping a resting vehicle's box this much is that same vehicle.
 const SAME_PLACE_OVERLAP: f32 = 0.5;
+/// A weak person box overlapping an earlier sighting less than this has moved.
+const MOVED_OVERLAP: f32 = 0.5;
 /// A box overlapping the previous frame's box this much has not moved.
 const STILL_OVERLAP: f32 = 0.8;
 /// A detection at or above this score counts without further evidence. Vehicles below it are
@@ -115,7 +117,7 @@ impl ActivityGate {
                 NEARBY_WIDTHS * (person.bbox[2] - person.bbox[0]).max(person.bbox[3] - person.bbox[1]);
             person_active |= self.weak_people.iter().any(|(before, _)| {
                 centre_distance(&person.bbox, before) <= reach
-                    && overlap(&person.bbox, before) < SAME_PLACE_OVERLAP
+                    && overlap(&person.bbox, before) < MOVED_OVERLAP
             });
             sightings.push((person.bbox, time));
         }

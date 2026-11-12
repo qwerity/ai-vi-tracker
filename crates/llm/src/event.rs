@@ -140,7 +140,9 @@ async fn event_messages(
         let label =
             if moved { format!("Second {second} (the camera moved):") } else { format!("Second {second}:") };
         content.push(json!({"type": "text", "text": label}));
-        let url = format!("data:image/jpeg;base64,{}", STANDARD.encode(bytes));
+        let mut url = String::with_capacity(23 + bytes.len().div_ceil(3) * 4);
+        url.push_str("data:image/jpeg;base64,");
+        STANDARD.encode_string(&bytes, &mut url);
         content.push(json!({"type": "image_url", "image_url": {"url": url}}));
     }
     Ok(json!([

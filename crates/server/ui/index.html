@@ -216,10 +216,9 @@ function renderEvents(events) {
 }
 
 function renderRows(rows) {
-  $("rows").replaceChildren(...rows.map((row, index) => {
+  $("rows").replaceChildren(...rows.map((row) => {
     const line = el("button", `row${row.active ? " active" : ""}`);
     line.type = "button";
-    line.dataset.index = String(index);
     const text = el("span", "", row.description.caption);
     const extra = [row.description.overlay_timestamp, row.description.environment_change].filter(Boolean).join(" · ");
     if (extra) text.append(el("small", "", extra));
@@ -233,7 +232,10 @@ $("player").addEventListener("timeupdate", () => {
   const now = $("player").currentTime;
   const index = state.rows.findIndex((row) => now >= row.t_start && now < row.t_end);
   const lines = $("rows").children;
-  for (const line of lines) line.classList.toggle("now", Number(line.dataset.index) === index);
+  if (index === state.now && lines[index]?.classList.contains("now")) return;
+  lines[state.now]?.classList.remove("now");
+  lines[index]?.classList.add("now");
+  state.now = index;
   if (index >= 0 && lines[index] && !$("player").paused) lines[index].scrollIntoView({ block: "nearest" });
 });
 

@@ -91,8 +91,8 @@ fn run_tool(tool: &'static str, args: &[&str]) -> Result<Output, VideoError> {
         return Ok(output);
     }
     let stderr = String::from_utf8_lossy(&output.stderr);
-    let tail: String = stderr.chars().rev().take(500).collect::<Vec<_>>().into_iter().rev().collect();
-    Err(VideoError::ToolFailed { tool, message: tail.trim().to_owned() })
+    let start = stderr.char_indices().rev().nth(499).map_or(0, |(index, _)| index);
+    Err(VideoError::ToolFailed { tool, message: stderr[start..].trim().to_owned() })
 }
 
 fn io_error(path: &Path, source: std::io::Error) -> VideoError {

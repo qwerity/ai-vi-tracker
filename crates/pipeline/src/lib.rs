@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
-use vit_core::{SecondRecord, SecondUnit, Shot};
+use vit_core::{SecondUnit, Shot};
 use vit_detect::{DetectError, YoloDetector, YoloOptions};
 use vit_events::{Event, EventOptions, build_events, gate_units};
 use vit_llm::{ChatClient, DescribedEvent, LlmError, describe_event, expand_records};
@@ -65,12 +65,6 @@ pub struct Processed {
 }
 
 impl Processed {
-    /// The timeline records without the gate verdicts.
-    #[must_use]
-    pub fn records(&self) -> Vec<SecondRecord> {
-        self.rows.iter().map(|row| row.record.clone()).collect()
-    }
-
     /// One-line outcome shown to the user, e.g. "4 events; 44 of 52 seconds described".
     #[must_use]
     pub fn summary(&self) -> String {
@@ -86,13 +80,15 @@ pub fn new_video_id(sequence: u64) -> String {
     format!("{millis:012x}{:04x}", sequence & 0xffff)
 }
 
+/// Folder holding one video's upload and sampled frames.
+#[must_use]
+pub fn video_dir(data_dir: &Path, id: &str) -> PathBuf {
+    data_dir.join("videos").join(id)
+}
+
 fn distinct_shots(units: &[SecondUnit]) -> Vec<Shot> {
-    let mut shots: Vec<Shot> = Vec::new();
-    for unit in units {
-        if shots.last().is_none_or(|last| last.index != unit.shot.index) {
-            shots.push(unit.shot);
-        }
-    }
+    let mut shots: Vec<Shot> = units.iter().map(|unit| unit.shot).collect();
+    shots.dedup_by_key(|shot| shot.index);
     shots
 }
 

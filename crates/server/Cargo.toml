@@ -19,8 +19,5 @@ vit-llm.workspace = true
 vit-pipeline.workspace = true
 vit-store.workspace = true
 
-[dev-dependencies]
-tempfile.workspace = true
-
 [lints]
 workspace = true

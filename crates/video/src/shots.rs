@@ -24,9 +24,7 @@ pub fn detect_cuts(path: &Path, threshold: f64) -> Result<Vec<f64>, VideoError> 
         "ffmpeg",
         &["-hide_banner", "-nostdin", "-i", path_str(path)?, "-filter:v", &filter, "-an", "-f", "null", "-"],
     )?;
-    let mut cuts = parse_pts_times(&String::from_utf8_lossy(&output.stderr));
-    cuts.sort_by(f64::total_cmp);
-    Ok(cuts)
+    Ok(parse_pts_times(&String::from_utf8_lossy(&output.stderr)))
 }
 
 fn parse_pts_times(log: &str) -> Vec<f64> {

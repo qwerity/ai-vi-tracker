@@ -24,7 +24,7 @@ fn set_status(state: &AppState, id: &str, status: Status, stage: &str, error: Op
 
 /// Processes and stores one video; returns its one-line summary.
 async fn run(state: &AppState, id: &str, video: PathBuf) -> Result<String, PipelineError> {
-    let work_dir = video.parent().map_or_else(|| state.data_dir.clone(), PathBuf::from);
+    let work_dir = vit_pipeline::video_dir(&state.data_dir, id);
     let progress = |stage: &str| set_status(state, id, Status::Processing, stage, None);
     let processed =
         process_video(&video, &work_dir, state.describe.clone(), state.config.clone(), progress).await?;

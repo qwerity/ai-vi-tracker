@@ -32,7 +32,7 @@ impl IntoResponse for ApiError {
 impl From<StoreError> for ApiError {
     fn from(error: StoreError) -> Self {
         match error {
-            StoreError::NotFound(id) => Self::NotFound(format!("video {id} not found")),
+            StoreError::NotFound(_) => Self::NotFound(error.to_string()),
             StoreError::Database(_) | StoreError::Json(_) => Self::Internal(error.to_string()),
         }
     }
@@ -41,7 +41,7 @@ impl From<StoreError> for ApiError {
 impl From<AskError> for ApiError {
     fn from(error: AskError) -> Self {
         match error {
-            AskError::EmptyQuestion => Self::BadRequest("question is empty".to_owned()),
+            AskError::EmptyQuestion => Self::BadRequest(error.to_string()),
             AskError::NoTimeline => Self::Conflict("this video has not finished processing".to_owned()),
             AskError::Store(inner) => inner.into(),
             AskError::Llm(inner) => Self::Internal(inner.to_string()),

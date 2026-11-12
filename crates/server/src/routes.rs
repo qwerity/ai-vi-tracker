@@ -92,7 +92,7 @@ async fn upload_video(
             ))
         })?;
         let id = new_video_id(&state);
-        let folder = state.data_dir.join("videos").join(&id);
+        let folder = vit_pipeline::video_dir(&state.data_dir, &id);
         tokio::fs::create_dir_all(&folder).await?;
         let target = folder.join(format!("source.{extension}"));
         if save_upload(field, &target).await? == 0 {

@@ -9,20 +9,16 @@ const NEIGHBOURS: usize = 2;
 
 /// Chooses which timeline rows to show the model.
 ///
-/// A short timeline is used whole. For a long one, the search hits and the
+/// A short timeline is used whole. For a long one, the search hits (indices into `rows`) and the
 /// rows around them are kept, plus rows from described events until the
 /// budget is used, all in time order.
 #[must_use]
-pub fn select_rows(rows: &[TimelineRow], hits: &[TimelineRow], max_rows: usize) -> Vec<TimelineRow> {
+pub fn select_rows(rows: &[TimelineRow], hits: &[usize], max_rows: usize) -> Vec<TimelineRow> {
     if rows.len() <= max_rows {
         return rows.to_vec();
     }
-    let position = |hit: &TimelineRow| {
-        rows.iter()
-            .position(|row| row.record.t_start == hit.record.t_start && row.record.shot == hit.record.shot)
-    };
     let mut keep: BTreeSet<usize> = BTreeSet::new();
-    for index in hits.iter().filter_map(position) {
+    for &index in hits.iter().filter(|index| **index < rows.len()) {
         let from = index.saturating_sub(NEIGHBOURS);
         let to = (index + NEIGHBOURS + 1).min(rows.len());
         keep.extend(from..to);
@@ -152,7 +148,7 @@ mod tests {
     fn short_timelines_are_used_whole_and_long_ones_keep_hits_with_neighbours() {
         let rows: Vec<_> = (0..20).map(|s| row(s, 0, "No activity.", false)).collect();
         assert_eq!(select_rows(&rows, &[], 50).len(), 20);
-        let picked = select_rows(&rows, &[rows[10].clone()], 6);
+        let picked = select_rows(&rows, &[10], 6);
         assert_eq!(picked.iter().map(|r| r.record.second).collect::<Vec<_>>(), vec![8, 9, 10, 11, 12]);
     }
 

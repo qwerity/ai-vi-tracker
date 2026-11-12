@@ -12,6 +12,8 @@ pub const CUT_NOTE: &str = "Cut to a different recording or camera view.";
 /// Added to a second in which the camera itself moved, which is measured, not guessed.
 pub const CAMERA_NOTE: &str = "The camera moves (pans or re-frames).";
 const STAMP_FORMAT: &str = "%d/%m/%Y %H:%M:%S";
+/// Must start with `STAMP_FORMAT` so a shifted stamp can be shifted again.
+const STAMP_OUTPUT_FORMAT: &str = "%d/%m/%Y %H:%M:%S %a";
 const STAMP_LENGTH: usize = 19;
 
 /// An event together with the model's description of it.
@@ -36,7 +38,7 @@ pub fn shift_timestamp(stamp: Option<&str>, seconds: i64) -> Option<String> {
             NaiveDateTime::parse_from_str(&text[start..start + STAMP_LENGTH], STAMP_FORMAT).ok()
         })?;
     let shifted = moment.checked_add_signed(Duration::seconds(seconds))?;
-    Some(shifted.format("%d/%m/%Y %H:%M:%S %a").to_string().to_uppercase())
+    Some(shifted.format(STAMP_OUTPUT_FORMAT).to_string().to_uppercase())
 }
 
 fn nearest_entry(description: &EventDescription, second: u32) -> Option<&EventSecond> {

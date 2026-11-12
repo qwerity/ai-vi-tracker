@@ -12,7 +12,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
-use vit_core::{Lighting, SecondDescription, SecondRecord, Shot};
+use vit_core::{Lighting, SecondRecord, Shot};
 
 pub use search::match_query;
 
@@ -295,67 +295,61 @@ impl Store {
     pub fn events(&self, id: &str) -> Result<Vec<StoredEvent>, StoreError> {
         let connection = self.connect()?;
         let mut statement = connection.prepare("SELECT body FROM events WHERE video_id = ?1 ORDER BY idx")?;
-        let bodies =
-            statement.query_map([id], |row| row.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>()?;
-        bodies.iter().map(|body| Ok(serde_json::from_str(body)?)).collect()
+        let mut found = statement.query([id])?;
+        let mut events = Vec::new();
+        while let Some(row) = found.next()? {
+            events.push(serde_json::from_str(&row.get::<_, String>(0)?)?);
+        }
+        Ok(events)
     }
 
     /// Full-text search over a video's descriptions, best matches first.
     ///
     /// Words of the question are matched individually, so a question in plain
-    /// language works. Returns nothing when the question has no usable words.
+    /// language works. Returns the matching rows' indices into [`Store::timeline`],
+    /// or nothing when the question has no usable words.
     ///
     /// # Errors
-    /// Returns [`StoreError`] on a database failure or corrupt stored JSON.
-    pub fn search(&self, id: &str, question: &str, limit: usize) -> Result<Vec<TimelineRow>, StoreError> {
+    /// Returns [`StoreError`] on a database failure.
+    pub fn search(&self, id: &str, question: &str, limit: usize) -> Result<Vec<usize>, StoreError> {
         let Some(query) = match_query(question) else { return Ok(Vec::new()) };
-        self.rows(
-            &format!(
-                "SELECT {ROW_COLUMNS} FROM seconds_fts f \
-                 JOIN seconds s ON s.video_id = f.video_id AND s.position = f.position \
-                 WHERE f.video_id = ?1 AND seconds_fts MATCH ?2 ORDER BY f.rank LIMIT ?3"
-            ),
-            params![id, query, sql_index(limit)],
-        )
+        let connection = self.connect()?;
+        let mut statement = connection.prepare(
+            "SELECT position FROM seconds_fts WHERE video_id = ?1 AND seconds_fts MATCH ?2 \
+             ORDER BY rank LIMIT ?3",
+        )?;
+        let positions = statement
+            .query_map(params![id, query, sql_index(limit)], |row| row.get::<_, i64>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(positions.into_iter().filter_map(|position| usize::try_from(position).ok()).collect())
     }
 
     /// Runs a query selecting `ROW_COLUMNS` and returns its rows in query order.
     fn rows(&self, sql: &str, arguments: impl rusqlite::Params) -> Result<Vec<TimelineRow>, StoreError> {
         let connection = self.connect()?;
         let mut statement = connection.prepare(sql)?;
-        let raw = statement
-            .query_map(arguments, |row| {
-                Ok((
-                    row.get::<_, u32>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, f64>(2)?,
-                    row.get::<_, f64>(3)?,
-                    row.get::<_, bool>(4)?,
-                    row.get::<_, String>(5)?,
-                    row.get::<_, String>(6)?,
-                    row.get::<_, String>(7)?,
-                ))
-            })?
-            .collect::<Result<Vec<_>, _>>()?;
-        raw.into_iter()
-            .map(|(second, shot, t_start, t_end, active, model, frames, description)| {
-                let record = SecondRecord {
-                    second,
-                    shot: usize::try_from(shot).unwrap_or(0),
-                    t_start,
-                    t_end,
-                    frames: serde_json::from_str(&frames)?,
-                    model,
-                    description: serde_json::from_str::<SecondDescription>(&description)?,
-                };
-                Ok(TimelineRow { record, active })
-            })
-            .collect()
+        let mut found = statement.query(arguments)?;
+        let mut rows = Vec::new();
+        while let Some(row) = found.next()? {
+            let record = SecondRecord {
+                second: row.get(0)?,
+                shot: usize::try_from(row.get::<_, i64>(1)?).unwrap_or(0),
+                t_start: row.get(2)?,
+                t_end: row.get(3)?,
+                frames: serde_json::from_str(&row.get::<_, String>(6)?)?,
+                model: row.get(5)?,
+                description: serde_json::from_str(&row.get::<_, String>(7)?)?,
+            };
+            rows.push(TimelineRow { record, active: row.get(4)? });
+        }
+        Ok(rows)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use vit_core::SecondDescription;
+
     use super::*;
 
     fn row(second: u32, caption: &str, active: bool) -> TimelineRow {
@@ -442,7 +436,7 @@ mod tests {
         let rows = [row(0, "Empty yard.", false), row(1, "A person carries a mattress.", true)];
         store.save_timeline("v1", 3.0, &Timeline { shots: &shots, events: &[], rows: &rows }).expect("save");
         let found = store.search("v1", "Who left the mattress?", 5).expect("search");
-        assert_eq!(found.iter().map(|r| r.record.second).collect::<Vec<_>>(), vec![1]);
+        assert_eq!(found, vec![1]);
         assert!(store.search("v2", "mattress", 5).expect("search").is_empty());
         assert!(store.search("v1", "?? !!", 5).expect("search").is_empty());
         assert!(store.search("v1", "\"quoted\" AND (weird", 5).expect("search").is_empty());
