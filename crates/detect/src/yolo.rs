@@ -61,7 +61,7 @@ impl YoloDetector {
         if !model.is_file() {
             return Err(load_error("file not found".to_owned()));
         }
-        let session = Session::builder(environment().map_err(&load_error)?)
+        let session = Session::builder(environment().map_err(load_error)?)
             .and_then(|builder| {
                 // CoreML uses the Apple GPU and neural engine; elsewhere, or if it cannot
                 // take the model, ONNX Runtime falls back to the CPU.
