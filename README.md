@@ -16,7 +16,8 @@ ask questions. Answers come with time ranges you can click to jump to in the vid
 
 The "Workflow & usage" page (top right, or `/#usage`) shows the processing steps with the
 models and settings in use, the total cost, and for each video how long every step took and
-what it cost, plus the cost of each question. Videos processed before this page existed have
+what it cost, plus the cost of each question. The model that answers questions is chosen
+there too (step 6 of the flow); the choice is saved. Videos processed before this page existed have
 no usage recorded.
 
 The "Investigations" page (`/#investigations`) lists what was tested while building this

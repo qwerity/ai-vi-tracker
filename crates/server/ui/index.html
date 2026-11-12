@@ -86,6 +86,11 @@
   .flow .tool { font-family: var(--mono); font-size: 12px; color: var(--accent); overflow-wrap: anywhere; }
   .flow .what { font-size: 13px; color: var(--muted); margin: 0; flex: 1; }
   .flow .measured { font-size: 12px; border-top: 1px solid var(--line); padding-top: 6px; font-variant-numeric: tabular-nums; }
+  .flow select, .flow input { width: 100%; font: inherit; font-family: var(--mono); font-size: 12px; padding: 5px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .flow .custom { display: flex; gap: 4px; }
+  .flow .custom button { border: 0; border-radius: 6px; padding: 0 10px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 600; }
+  .flow .saved { font-size: 12px; color: var(--muted); }
+  .flow .saved.failed { color: var(--bad); }
   .badge { align-self: flex-start; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--idle); color: var(--muted); }
   .paid .badge { background: var(--active); color: var(--accent); }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
@@ -431,6 +436,57 @@ const span = (seconds) => {
 const count = (value) => value.toLocaleString("en-US");
 const percent = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
+// A menu of the compared models, plus a field for any other model id, that switches the question model.
+function modelChooser(report) {
+  const box = el("div");
+  const select = el("select");
+  select.setAttribute("aria-label", "Model that answers questions");
+  const known = report.ask_models.some((option) => option.id === report.ask_model);
+  const options = known ? report.ask_models : [{ id: report.ask_model, note: "chosen by hand" }, ...report.ask_models];
+  for (const option of options) {
+    const item = el("option", "", `${option.id} (${option.note})`);
+    item.value = option.id;
+    item.selected = option.id === report.ask_model;
+    select.append(item);
+  }
+  const other = el("option", "", "Another model…");
+  other.value = "";
+  select.append(other);
+  const custom = el("form", "custom");
+  custom.hidden = true;
+  const input = el("input");
+  input.placeholder = "provider/model-id";
+  input.setAttribute("aria-label", "Model id");
+  const use = el("button", "", "Use");
+  use.type = "submit";
+  custom.append(input, use);
+  const status = el("span", "saved");
+  status.setAttribute("role", "status");
+  const save = async (model) => {
+    if (!model) return;
+    status.className = "saved";
+    status.textContent = "Saving…";
+    try {
+      await api("/api/settings/ask-model", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model }) });
+      await showUsage();
+    } catch (error) {
+      status.className = "saved failed";
+      status.textContent = error.message;
+    }
+  };
+  select.addEventListener("change", () => {
+    custom.hidden = select.value !== "";
+    if (select.value) save(select.value);
+    else input.focus();
+  });
+  custom.addEventListener("submit", (event) => {
+    event.preventDefault();
+    save(input.value.trim());
+  });
+  box.append(select, custom, status);
+  return box;
+}
+
 function renderFlow(report) {
   const sums = new Map();
   for (const video of report.videos) {
@@ -445,7 +501,8 @@ function renderFlow(report) {
   $("flow").replaceChildren(...report.workflow.map((step) => {
     const card = el("li", step.paid ? "paid" : "");
     const what = el("p", "what", step.what);
-    card.append(el("span", "name", step.name), el("span", "badge", step.paid ? "Paid model" : "Free, local"), el("span", "tool", step.runs_on), what);
+    const tool = step.name === "Answering questions" ? modelChooser(report) : el("span", "tool", step.runs_on);
+    card.append(el("span", "name", step.name), el("span", "badge", step.paid ? "Paid model" : "Free, local"), tool, what);
     const sum = sums.get(step.name);
     let measured = "No measurements yet";
     if (sum) {

@@ -100,6 +100,16 @@ impl ChatClient {
         })
     }
 
+    /// A new client for another model on the same endpoint with the same key and settings.
+    ///
+    /// Its usage starts at zero.
+    ///
+    /// # Errors
+    /// Returns [`LlmError::Exhausted`] if the HTTP client cannot be built.
+    pub fn with_model(&self, model: impl Into<String>) -> Result<Self, LlmError> {
+        Self::new(ChatOptions { model: model.into(), ..self.options.clone() })
+    }
+
     /// Model id this client sends requests to.
     #[must_use]
     pub fn model(&self) -> &str {

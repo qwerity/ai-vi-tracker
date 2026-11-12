@@ -3,13 +3,16 @@
 use std::collections::HashMap;
 
 use axum::Json;
+use std::sync::Arc;
+
 use axum::extract::State;
+use serde::Deserialize;
 use serde::Serialize;
 use vit_pipeline::{STEP_DESCRIBE, STEP_DETECT, STEP_SAMPLE, STEP_SAVE, STEP_TIMELINE};
 use vit_store::{Status, UsageEntry, UsageKind, Video, VideoUsage};
 
-use crate::AppState;
 use crate::error::ApiError;
+use crate::{ASK_MODEL_SETTING, AppState};
 
 /// One box of the processing flow.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -22,6 +25,24 @@ pub struct WorkflowStep {
     pub paid: bool,
     pub what: String,
 }
+
+/// A model offered for answering questions, with what the comparison found.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AskModelOption {
+    pub id: &'static str,
+    pub note: &'static str,
+}
+
+/// The models compared for answering questions (see the Investigations page), cheapest first
+/// after the default. Any other model id of the endpoint can be typed in as well.
+pub const ASK_MODELS: [AskModelOption; 6] = [
+    AskModelOption { id: "anthropic/claude-haiku-5.5", note: "$0.0036 per question, most careful" },
+    AskModelOption { id: "google/gemma-4-26b-a4b-it", note: "$0.0019 per question, fastest" },
+    AskModelOption { id: "openai/gpt-oss-120b", note: "$0.0019 per question" },
+    AskModelOption { id: "z-ai/glm-5.3-flash", note: "$0.0019 per question, sometimes slow" },
+    AskModelOption { id: "openai/gpt-5-nano", note: "$0.0019 per question, slow" },
+    AskModelOption { id: "deepseek/deepseek-v4.1-flash", note: "$0.0042 per question" },
+];
 
 /// Summed time, tokens and cost of a set of usage entries.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
@@ -62,6 +83,9 @@ pub struct VideoReport {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Report {
     pub workflow: Vec<WorkflowStep>,
+    /// The model answering questions now, and the ones offered in its place.
+    pub ask_model: String,
+    pub ask_models: Vec<AskModelOption>,
     pub processing: Totals,
     pub asking: Totals,
     /// Videos with recorded processing usage, and their combined length in seconds.
@@ -133,7 +157,7 @@ pub fn workflow(state: &AppState) -> Vec<WorkflowStep> {
         ),
         paid(
             "Answering questions",
-            state.ask.model(),
+            state.ask_client().model(),
             "For each question: the matching seconds are found by text search and given to the model, \
              which answers with the times it relied on."
                 .to_owned(),
@@ -143,13 +167,20 @@ pub fn workflow(state: &AppState) -> Vec<WorkflowStep> {
 
 /// Groups usage entries by video, newest video first, and sums them.
 #[must_use]
-pub fn build_report(workflow: Vec<WorkflowStep>, videos: Vec<Video>, usage: Vec<VideoUsage>) -> Report {
+pub fn build_report(
+    workflow: Vec<WorkflowStep>,
+    ask_model: String,
+    videos: Vec<Video>,
+    usage: Vec<VideoUsage>,
+) -> Report {
     let mut by_video: HashMap<String, Vec<UsageEntry>> = HashMap::new();
     for item in usage {
         by_video.entry(item.video_id).or_default().push(item.entry);
     }
     let mut report = Report {
         workflow,
+        ask_model,
+        ask_models: ASK_MODELS.to_vec(),
         processing: Totals::default(),
         asking: Totals::default(),
         videos_measured: 0,
@@ -190,7 +221,39 @@ pub async fn get_usage(State(state): State<AppState>) -> Result<Json<Report>, Ap
     let store = state.store.clone();
     let (videos, usage) =
         tokio::task::spawn_blocking(move || Ok::<_, ApiError>((store.videos()?, store.usage()?))).await??;
-    Ok(Json(build_report(steps, videos, usage)))
+    Ok(Json(build_report(steps, state.ask_client().model().to_owned(), videos, usage)))
+}
+
+#[derive(Deserialize)]
+pub struct AskModelRequest {
+    model: String,
+}
+
+/// True for text that looks like a model id: letters, digits and `. _ : / ~ -`, at most 100 long.
+fn is_model_id(text: &str) -> bool {
+    !text.is_empty()
+        && text.len() <= 100
+        && text.chars().all(|c| c.is_ascii_alphanumeric() || "._:/~-".contains(c))
+}
+
+/// `PUT /api/settings/ask-model`: answers later questions with another model and remembers it.
+///
+/// The id is not checked against the endpoint; an unknown model shows as an error on the next
+/// question.
+pub async fn set_ask_model(
+    State(state): State<AppState>,
+    Json(request): Json<AskModelRequest>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let model = request.model.trim().to_owned();
+    if !is_model_id(&model) {
+        return Err(ApiError::BadRequest("that does not look like a model id".to_owned()));
+    }
+    let client =
+        state.ask_client().with_model(&model).map_err(|error| ApiError::Internal(error.to_string()))?;
+    let (store, saved) = (state.store.clone(), model.clone());
+    tokio::task::spawn_blocking(move || store.set_setting(ASK_MODEL_SETTING, &saved)).await??;
+    state.set_ask_client(Arc::new(client));
+    Ok(Json(serde_json::json!({ "model": model })))
 }
 
 #[cfg(test)]
@@ -235,7 +298,8 @@ mod tests {
             entry("a", UsageKind::Question, 2.0, 40),
             entry("gone", UsageKind::Process, 9.0, 900),
         ];
-        let report = build_report(Vec::new(), vec![video("a", Some(49.0)), video("b", None)], usage);
+        let report =
+            build_report(Vec::new(), "m".to_owned(), vec![video("a", Some(49.0)), video("b", None)], usage);
         assert_eq!(report.videos.len(), 2);
         assert_eq!((report.videos[0].steps.len(), report.videos[0].questions.len()), (2, 1));
         assert_eq!(report.videos[0].processing.cost_micros, 500);
@@ -244,5 +308,14 @@ mod tests {
         assert_eq!((report.processing.cost_micros, report.asking.cost_micros), (500, 40));
         assert!((report.processing.seconds - 23.0).abs() < 1e-9);
         assert_eq!((report.videos_measured, report.video_seconds), (1, 49.0));
+    }
+
+    #[test]
+    fn model_ids_are_checked_for_shape_only() {
+        assert!(is_model_id("google/gemma-4-26b-a4b-it"));
+        assert!(is_model_id("~z-ai/glm-flash-latest:batch"));
+        assert!(!is_model_id(""));
+        assert!(!is_model_id("two words"));
+        assert!(!is_model_id(&"a".repeat(101)));
     }
 }

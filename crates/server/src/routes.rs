@@ -2,7 +2,7 @@ use std::path::{Path as FsPath, PathBuf};
 
 use axum::extract::{DefaultBodyLimit, Multipart, Path, Request, State};
 use axum::response::{Html, IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -31,6 +31,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/videos/{id}/ask", post(ask))
         .route("/api/usage", get(crate::usage::get_usage))
         .route("/api/investigations", get(list_investigations))
+        .route("/api/settings/ask-model", put(crate::usage::set_ask_model))
         .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
         .with_state(state)
 }
@@ -170,13 +171,14 @@ async fn ask(
     let (store, question, video_id) = (state.store.clone(), request.question.clone(), id.clone());
     let context = blocking(move || gather_context(&store, &video_id, &question)).await?;
     let _metered = state.ask_meter.lock().await;
-    let (started, before) = (std::time::Instant::now(), state.ask.usage());
-    let answer = answer_question(&state.ask, &context, &request.question).await?;
-    let used = state.ask.usage().since(before);
+    let client = state.ask_client();
+    let (started, before) = (std::time::Instant::now(), client.usage());
+    let answer = answer_question(&client, &context, &request.question).await?;
+    let used = client.usage().since(before);
     let entry = UsageEntry {
         kind: UsageKind::Question,
         step: request.question.trim().chars().take(200).collect(),
-        tool: state.ask.model().to_owned(),
+        tool: client.model().to_owned(),
         seconds: started.elapsed().as_secs_f64(),
         calls: used.calls,
         input_tokens: used.input_tokens,

@@ -15,10 +15,10 @@ recorded webcam streams, so the per-second cost must be low.
 Moved out of this file. They are written in `crates/store/investigations.json`, copied into
 the `investigations` table of the database each time it is opened, and shown on the
 "Investigations" page of the web UI (`/#investigations`, or `GET /api/investigations`).
-Twelve entries: describer model, frame size, whole video against frames, taggers, local
+Thirteen entries: describer model, frame size, whole video against frames, taggers, local
 detector, naming objects locally, the activity gate, per-second against per-event calls,
-Python against Rust, cut detection, accuracy of the finished pipeline, and the model that
-answers questions. To add or correct one, edit the JSON file and rebuild.
+Python against Rust, cut detection, accuracy of the finished pipeline, the model that
+answers questions, and decision models (Clef, Sage2) for questions. To add or correct one, edit the JSON file and rebuild.
 
 Measured usage (time and cost of every step and question, per video) is on the "Workflow &
 usage" page.

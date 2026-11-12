@@ -165,6 +165,30 @@ impl Store {
         Ok(connection)
     }
 
+    /// Reads a saved setting, e.g. the model chosen for answering questions.
+    ///
+    /// # Errors
+    /// Returns [`StoreError::Database`] on failure.
+    pub fn setting(&self, key: &str) -> Result<Option<String>, StoreError> {
+        Ok(self
+            .connect()?
+            .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| row.get(0))
+            .optional()?)
+    }
+
+    /// Saves a setting, replacing any earlier value.
+    ///
+    /// # Errors
+    /// Returns [`StoreError::Database`] on failure.
+    pub fn set_setting(&self, key: &str, value: &str) -> Result<(), StoreError> {
+        self.connect()?.execute(
+            "INSERT INTO settings (key, value) VALUES (?1, ?2) \
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            params![key, value],
+        )?;
+        Ok(())
+    }
+
     /// Registers a new video in the queued state.
     ///
     /// # Errors
@@ -490,5 +514,14 @@ mod tests {
         }
         let reopened = Store::open(&dir.path().join("kb.sqlite")).expect("reopen");
         assert_eq!(reopened.investigations().expect("investigations"), first);
+    }
+
+    #[test]
+    fn settings_are_saved_and_replaced() {
+        let (_dir, store) = store();
+        assert_eq!(store.setting("ask_model").expect("read"), None);
+        store.set_setting("ask_model", "a/b").expect("save");
+        store.set_setting("ask_model", "c/d").expect("save");
+        assert_eq!(store.setting("ask_model").expect("read").as_deref(), Some("c/d"));
     }
 }

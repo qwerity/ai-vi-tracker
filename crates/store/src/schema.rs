@@ -57,6 +57,10 @@ CREATE TABLE IF NOT EXISTS investigations (
     position INTEGER NOT NULL,
     body TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 CREATE VIRTUAL TABLE IF NOT EXISTS seconds_fts USING fts5(
     video_id UNINDEXED,
     position UNINDEXED,

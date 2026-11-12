@@ -8,8 +8,8 @@ mod usage;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
+use std::sync::{Arc, RwLock};
 
 use tokio::sync::{Mutex, Semaphore};
 use vit_llm::ChatClient;
@@ -28,8 +28,8 @@ pub struct AppState {
     pub data_dir: PathBuf,
     /// Model client used to describe events.
     pub describe: Arc<ChatClient>,
-    /// Model client used to answer questions.
-    pub ask: Arc<ChatClient>,
+    /// Model client used to answer questions; replaced when another model is chosen in the UI.
+    ask: Arc<RwLock<Arc<ChatClient>>>,
     pub config: Arc<PipelineConfig>,
     /// One video is processed at a time; the detector uses all cores.
     pub queue: Arc<Semaphore>,
@@ -52,12 +52,46 @@ impl AppState {
             store,
             data_dir,
             describe,
-            ask,
+            ask: Arc::new(RwLock::new(ask)),
             config,
             queue: Arc::new(Semaphore::new(1)),
             counter: Arc::new(AtomicU64::new(0)),
             ask_meter: Arc::new(Mutex::new(())),
         }
+    }
+}
+
+impl AppState {
+    /// The client currently used to answer questions.
+    #[must_use]
+    pub fn ask_client(&self) -> Arc<ChatClient> {
+        // A poisoned lock still holds a valid client: writers only swap the pointer.
+        Arc::clone(&self.ask.read().unwrap_or_else(std::sync::PoisonError::into_inner))
+    }
+
+    /// Switches question answering to `client`.
+    pub fn set_ask_client(&self, client: Arc<ChatClient>) {
+        *self.ask.write().unwrap_or_else(std::sync::PoisonError::into_inner) = client;
+    }
+}
+
+/// Setting under which the model chosen for answering questions is saved.
+pub(crate) const ASK_MODEL_SETTING: &str = "ask_model";
+
+/// Applies the question model saved by an earlier run, if there is one.
+async fn restore_ask_model(state: &AppState) {
+    let store = state.store.clone();
+    let saved = tokio::task::spawn_blocking(move || store.setting(ASK_MODEL_SETTING)).await;
+    let Ok(Ok(Some(model))) = saved else { return };
+    if model == state.ask_client().model() {
+        return;
+    }
+    match state.ask_client().with_model(&model) {
+        Ok(client) => {
+            tracing::info!(%model, "answering questions with the model chosen earlier");
+            state.set_ask_client(Arc::new(client));
+        }
+        Err(error) => tracing::error!(%error, %model, "could not restore the saved question model"),
     }
 }
 
@@ -75,6 +109,7 @@ pub async fn serve(state: AppState, address: SocketAddr) -> std::io::Result<()> 
         Ok(Err(error)) => tracing::error!(%error, "could not check for interrupted videos"),
         Err(error) => tracing::error!(%error, "startup task failed"),
     }
+    restore_ask_model(&state).await;
     let listener = tokio::net::TcpListener::bind(address).await?;
     tracing::info!("listening on http://{address}");
     axum::serve(listener, router(state)).await
