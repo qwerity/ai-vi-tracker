@@ -703,81 +703,109 @@
     "slug": "video-modes",
     "title": "Frames or video clips?",
     "question": "Is it cheaper or faster to show the model short video clips instead of single frames, and can the detector step be skipped altogether?",
-    "tested": "Three modes on both videos with the bench command: frames of each event (Claude Haiku 5.5), a clip of each event (Muse Ember), and the whole video as consecutive clips of up to 20 seconds with no detector (Muse Ember). Clips are re-encoded at 1080p and 5 frames per second.",
-    "decision": "All three are available; frames stays the default for now. The mode is chosen with --describe-mode or in the 'Describe from' menu when adding a video.",
-    "why": "The clip modes found as many facts as frames on both videos. On the street video they cost 18 to 24% less, and the whole-video mode took half the time because it skips the detector, which is over half of processing. On the short fly-tipping video the cost was the same. The default was not changed because the street video was run only once per mode.",
+    "tested": "Three modes on both videos, three runs each, with the bench command: frames of each event (Claude Haiku 5.5), a clip of each event (Muse Ember), and the whole video as consecutive clips of up to 20 seconds with no detector (Muse Ember). Clips are re-encoded at 1080p and 5 frames per second.",
+    "decision": "All three are available and frames stays the default. Whole-video is the better choice for busy footage; the mode is chosen with --describe-mode or in the 'Describe from' menu when adding a video.",
+    "why": "On the busy street video whole-video won on every measure: slightly more facts, less than half the time (it skips the detector) and 17% cheaper. Clips of each event were the cheapest there, 29% below frames, at the same quality. On the short fly-tipping video frames found three points more, because both clip modes miss the shopping trolley every time. Frames stays the default for two reasons: it is the only mode that found everything, and whole-video pays for every idle second, which on a camera that is quiet most of the day would cost far more.",
     "tables": [
       {
-        "caption": "Street camera video, 467 s (one run per clip mode; frames is the average of four runs)",
+        "caption": "Street camera video, 467 s (three runs per mode)",
         "columns": [
           "Mode",
           "Model",
           "Facts found",
+          "Range",
           "Seconds described",
           "Model calls",
           "Time",
+          "Detector",
+          "Describing",
           "Cost"
         ],
         "rows": [
           [
             "Frames of each event",
             "Claude Haiku 5.5",
-            "98.5%",
-            "372",
+            "98.9%",
+            "98.8 to 98.9%",
+            "372 of 468",
             "30",
-            "about 340 s",
+            "350 s",
+            "195 s",
+            "133 s",
             "$0.144"
           ],
           [
             "Clip of each event",
             "Muse Ember",
-            "99.4%",
-            "372",
+            "98.6%",
+            "97.3 to 99.4%",
+            "372 of 468",
             "30",
-            "340 s",
-            "$0.110"
+            "341 s",
+            "195 s",
+            "123 s",
+            "$0.103"
           ],
           [
             "Whole video, no detector",
             "Muse Ember",
-            "99.1%",
-            "468",
+            "99.5%",
+            "99.4 to 99.8%",
+            "468 of 468",
             "31",
-            "164 s",
-            "$0.119"
+            "160 s",
+            "not used",
+            "137 s",
+            "$0.120"
           ]
         ]
       },
       {
-        "caption": "Fly-tipping video, 49 s (two runs per clip mode; frames is the average of eleven runs)",
+        "caption": "Fly-tipping video, 49 s (three runs per mode)",
         "columns": [
           "Mode",
           "Model",
           "Facts found",
+          "Range",
+          "Seconds described",
           "Time",
+          "Detector",
+          "Describing",
           "Cost"
         ],
         "rows": [
           [
             "Frames of each event",
             "Claude Haiku 5.5",
-            "95.4%",
-            "about 50 s",
-            "$0.022"
+            "98.4%",
+            "97.6 to 100%",
+            "46 of 50",
+            "50 s",
+            "21 s",
+            "27 s",
+            "$0.0226"
           ],
           [
             "Clip of each event",
             "Muse Ember",
-            "95.2% and 96.5%",
-            "about 60 to 70 s",
-            "$0.025"
+            "95.5%",
+            "95.2 to 96.1%",
+            "46 of 50",
+            "56 s",
+            "22 s",
+            "33 s",
+            "$0.0224"
           ],
           [
             "Whole video, no detector",
             "Muse Ember",
-            "95.2% and 95.2%",
+            "95.2%",
+            "95.2 to 95.2%",
+            "50 of 50",
             "33 s",
-            "$0.022"
+            "not used",
+            "31 s",
+            "$0.0208"
           ]
         ]
       },
@@ -842,11 +870,202 @@
       }
     ],
     "notes": [
-      "Both clip modes consistently missed the shopping trolley on the fly-tipping video, which frames find.",
+      "Both clip modes missed the shopping trolley on the fly-tipping video in all six runs; frames find it.",
+      "No mode missed an active second on the street video (0 of 264).",
       "Smaller or slower clips did not lower the cost, only the quality: the model charges by clip length, not by file size.",
       "Even at 159 MB the street video is far too large for one request, so the whole-video mode sends consecutive clips. A 20-second clip is about 7 MB.",
-      "The whole-video mode pays for idle seconds. On a camera that is idle most of the day it would cost far more than the modes that use the detector; that has not been measured.",
-      "During the fly-tipping runs of the event-clip mode another test was using the machine, so its times are inflated."
+      "The whole-video mode pays for idle seconds. Neither test video has long idle stretches, so its cost on a quiet camera has not been measured.",
+      "Reproduce with: vi-tracker bench VIDEO --fixture N --runs 3 --describe-mode MODE."
+    ],
+    "charts": [
+      {
+        "caption": "Street camera video, 467 s. Average of three runs per mode; the black line is the lowest-to-highest range.",
+        "series": [
+          "Frames of each event (Claude Haiku 5.5)",
+          "Clip of each event (Muse Ember)",
+          "Whole video, no detector (Muse Ember)"
+        ],
+        "panels": [
+          {
+            "title": "Facts found",
+            "note": "higher is better",
+            "max": 100,
+            "bars": [
+              {
+                "series": 0,
+                "value": 98.9,
+                "text": "98.9%",
+                "low": 98.8,
+                "high": 98.9
+              },
+              {
+                "series": 1,
+                "value": 98.6,
+                "text": "98.6%",
+                "low": 97.3,
+                "high": 99.4
+              },
+              {
+                "series": 2,
+                "value": 99.5,
+                "text": "99.5%",
+                "low": 99.4,
+                "high": 99.8
+              }
+            ]
+          },
+          {
+            "title": "Time per run",
+            "note": "lower is better",
+            "max": 360,
+            "bars": [
+              {
+                "series": 0,
+                "value": 349.6,
+                "text": "350 s",
+                "low": 341.8,
+                "high": 353.5
+              },
+              {
+                "series": 1,
+                "value": 340.7,
+                "text": "341 s",
+                "low": 338.7,
+                "high": 343.4
+              },
+              {
+                "series": 2,
+                "value": 159.8,
+                "text": "160 s",
+                "low": 154.6,
+                "high": 167.8
+              }
+            ]
+          },
+          {
+            "title": "Cost per run",
+            "note": "lower is better",
+            "max": 0.15,
+            "bars": [
+              {
+                "series": 0,
+                "value": 0.1442,
+                "text": "$0.144",
+                "low": 0.1429,
+                "high": 0.1459
+              },
+              {
+                "series": 1,
+                "value": 0.103,
+                "text": "$0.103",
+                "low": 0.0999,
+                "high": 0.108
+              },
+              {
+                "series": 2,
+                "value": 0.1199,
+                "text": "$0.120",
+                "low": 0.119,
+                "high": 0.1207
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Fly-tipping video, 49 s. Average of three runs per mode; the black line is the lowest-to-highest range.",
+        "series": [
+          "Frames of each event (Claude Haiku 5.5)",
+          "Clip of each event (Muse Ember)",
+          "Whole video, no detector (Muse Ember)"
+        ],
+        "panels": [
+          {
+            "title": "Facts found",
+            "note": "higher is better",
+            "max": 100,
+            "bars": [
+              {
+                "series": 0,
+                "value": 98.4,
+                "text": "98.4%",
+                "low": 97.6,
+                "high": 100.0
+              },
+              {
+                "series": 1,
+                "value": 95.5,
+                "text": "95.5%",
+                "low": 95.2,
+                "high": 96.1
+              },
+              {
+                "series": 2,
+                "value": 95.2,
+                "text": "95.2%",
+                "low": 95.2,
+                "high": 95.2
+              }
+            ]
+          },
+          {
+            "title": "Time per run",
+            "note": "lower is better",
+            "max": 65,
+            "bars": [
+              {
+                "series": 0,
+                "value": 50.2,
+                "text": "50 s",
+                "low": 49.7,
+                "high": 50.4
+              },
+              {
+                "series": 1,
+                "value": 56.4,
+                "text": "56 s",
+                "low": 51.0,
+                "high": 63.5
+              },
+              {
+                "series": 2,
+                "value": 32.9,
+                "text": "33 s",
+                "low": 29.1,
+                "high": 35.8
+              }
+            ]
+          },
+          {
+            "title": "Cost per run",
+            "note": "lower is better",
+            "max": 0.025,
+            "bars": [
+              {
+                "series": 0,
+                "value": 0.0226,
+                "text": "$0.023",
+                "low": 0.0217,
+                "high": 0.0232
+              },
+              {
+                "series": 1,
+                "value": 0.0224,
+                "text": "$0.022",
+                "low": 0.0201,
+                "high": 0.0243
+              },
+              {
+                "series": 2,
+                "value": 0.0208,
+                "text": "$0.021",
+                "low": 0.0188,
+                "high": 0.0228
+              }
+            ]
+          }
+        ]
+      }
     ]
   },
   {

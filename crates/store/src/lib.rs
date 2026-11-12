@@ -16,7 +16,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use vit_core::{Lighting, SecondRecord, Shot};
 
-pub use investigations::{Investigation, ResultTable};
+pub use investigations::{Chart, ChartBar, ChartPanel, Investigation, ResultTable};
 pub use search::match_query;
 pub use usage::{UsageEntry, UsageKind, VideoUsage};
 
@@ -563,6 +563,12 @@ mod tests {
         assert!(first.iter().all(|entry| !entry.decision.is_empty() && !entry.why.is_empty()));
         for table in first.iter().flat_map(|entry| &entry.tables) {
             assert!(table.rows.iter().all(|row| row.len() == table.columns.len()), "{}", table.caption);
+        }
+        for chart in first.iter().flat_map(|entry| &entry.charts) {
+            for bar in chart.panels.iter().flat_map(|panel| panel.bars.iter().map(move |bar| (panel, bar))) {
+                assert!(bar.1.series < chart.series.len(), "{}", chart.caption);
+                assert!(bar.1.value <= bar.0.max && bar.1.high.is_none_or(|high| high <= bar.0.max));
+            }
         }
         let reopened = Store::open(&dir.path().join("kb.sqlite")).expect("reopen");
         assert_eq!(reopened.investigations().expect("investigations"), first);

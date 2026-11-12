@@ -125,8 +125,8 @@ file already exists.
   camera is unknown.
 - Not tested: Moondream (blocked), Jev itself (waitlist), Gemini's direct video API, SAM 3.1's
   video tracking mode (single frames were tested).
-- The clip modes were run once each on the street video; three runs each are needed before
-  changing the default mode.
+- The whole-video mode has not been measured on long, mostly idle footage, where it pays
+  for every idle second.
 - Larger refactors set aside during the cleanup reviews: the whole activity verdict in
   `vit-events`; typed per-second facts instead of notes in `environment_change`; gate and
   motion thresholds as options; moving `expand.rs` out of `vit-llm`; one detector session

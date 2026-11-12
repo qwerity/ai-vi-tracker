@@ -18,8 +18,43 @@ pub struct ResultTable {
     pub rows: Vec<Vec<String>>,
 }
 
+/// One bar of a chart panel.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChartBar {
+    /// Index into the chart's `series`.
+    pub series: usize,
+    pub value: f64,
+    /// The value as shown to the reader, e.g. "98.9%" or "$0.144".
+    pub text: String,
+    /// Lowest and highest value over the runs, when there were several.
+    #[serde(default)]
+    pub low: Option<f64>,
+    #[serde(default)]
+    pub high: Option<f64>,
+}
+
+/// One measure compared across the series, drawn as horizontal bars on a shared scale.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChartPanel {
+    pub title: String,
+    /// Which direction is good, e.g. "higher is better".
+    pub note: String,
+    /// Value at the right-hand end of the scale.
+    pub max: f64,
+    pub bars: Vec<ChartBar>,
+}
+
+/// A row of panels comparing the same series on several measures.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Chart {
+    pub caption: String,
+    /// What is compared, in a fixed order that sets each one's colour.
+    pub series: Vec<String>,
+    pub panels: Vec<ChartPanel>,
+}
+
 /// One question that was investigated, with what was tested and what was decided.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Investigation {
     /// Stable identifier.
     pub slug: String,
@@ -32,6 +67,9 @@ pub struct Investigation {
     pub decision: String,
     /// The reason for the decision.
     pub why: String,
+    /// Charts shown above the result tables; the tables hold the same numbers.
+    #[serde(default)]
+    pub charts: Vec<Chart>,
     pub tables: Vec<ResultTable>,
     /// Caveats and smaller observations.
     pub notes: Vec<String>,
