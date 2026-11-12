@@ -606,7 +606,7 @@
     "question": "Does rewriting the pipeline in Rust keep the results and make it faster?",
     "tested": "The Python event pipeline and the Rust port on the same video, at the time of the port, and the Rust pipeline as it is today.",
     "decision": "Rust is the main program. Python stays for scoring and benchmarks.",
-    "why": "At the port it produced the same shots and events with the same quality in less than half the time, mainly because events are described at the same time instead of one after another. The later accuracy work was done in Rust only and raised it to about 95%.",
+    "why": "At the port it produced the same shots and events with the same quality in less than half the time, mainly because events are described at the same time instead of one after another. The later accuracy work was done in Rust only and raised it to about 96%.",
     "tables": [
       {
         "caption": "Fly-tipping video. The middle column is the first Rust version, before the accuracy work; the last column is the current one.",
@@ -627,7 +627,7 @@
             "Facts found",
             "83% and 91% (2 runs)",
             "86% (1 run)",
-            "87% to 100%, average 95% (7 runs)"
+            "87% to 100%, average 96% (8 runs)"
           ],
           [
             "Timestamp / camera / lighting",
@@ -692,8 +692,8 @@
     "slug": "accuracy",
     "title": "How accurate is the finished pipeline?",
     "question": "With all of the above in place, how many of the expected facts does the Rust pipeline report?",
-    "tested": "Ten full runs with Claude Haiku 5.5: seven on the fly-tipping video (21 facts) and three on the street video (44 facts).",
-    "decision": "Good enough to use: about 95% on the first video and 98% on the second, with no active second missed.",
+    "tested": "Twelve full runs with Claude Haiku 5.5: eight on the fly-tipping video (21 facts) and four on the street video (44 facts).",
+    "decision": "Good enough to use: about 96% on the first video and 98% on the second, with no active second missed.",
     "why": "The misses are wording, not structure: every run produced the same shots, events and seconds. What varies is whether the model mentions the night bag in every second and whether it reports the mattress as left behind.",
     "tables": [
       {
@@ -710,21 +710,21 @@
         "rows": [
           [
             "Fly-tipping, 49 s",
-            "7",
-            "87.3%, 91.3%, 95.2%, 95.7%, 97.6%, 98.8%, 100%",
-            "95.1%",
             "8",
-            "about 53 s",
+            "87.3%, 91.3%, 95.2%, 95.7%, 97.6%, 98.8%, 99.6%, 100%",
+            "95.7%",
+            "8",
+            "about 50 s",
             "$0.023"
           ],
           [
             "Street camera, 467 s",
-            "3",
-            "97.4%, 98.0%, 99.2%",
-            "98.2%",
+            "4",
+            "97.4%, 98.0%, 99.2%, 99.2%",
+            "98.5%",
             "30",
             "about 340 s",
-            "about $0.15"
+            "$0.144"
           ]
         ]
       }
