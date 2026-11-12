@@ -175,8 +175,8 @@
     "title": "Whole video in one call, or frame by frame?",
     "question": "Is it cheaper and as good to hand the model the whole clip instead of single frames?",
     "tested": "Seven models that accept video, given the 49-second clip in one call.",
-    "decision": "Not used. Frames are sent to Claude Haiku 5.5, which does not accept video.",
-    "why": "Every model missed the night-time bag and the camera pan when given the whole clip, and most scored far lower than frame by frame. Muse Ember is the exception (82% at about a ninth of the cost) and is the cheap alternative if cost ever matters more than the night events.",
+    "decision": "Not as one call. It later became the clip modes: see 'Frames or video clips?'",
+    "why": "Every model missed the night-time bag and the camera pan when given the whole 49-second clip in one call, and most scored far lower than frame by frame. Muse Ember was the exception (82% at about a ninth of the per-second cost), which is why it is the model used for the clip modes built later.",
     "tables": [
       {
         "caption": "Whole clip in one call",
@@ -511,6 +511,105 @@
     ]
   },
   {
+    "slug": "sam31",
+    "title": "Does SAM 3.1 make processing cheaper?",
+    "question": "SAM 3.1 finds and tracks objects named in words. Can it replace the detector, or name the dumped objects, so that the paid model is called less?",
+    "tested": "SAM 3.1 running locally on this Mac (Apple-silicon port, 1.75 GB), on the fly-tipping video at 2 frames per second with seven word prompts, scored like the earlier text-prompted detectors.",
+    "decision": "Not used. It does not make processing cheaper.",
+    "why": "It cannot describe anything, so it can only save money by replacing work the paid model does. It still does not find the mattress or the trolley, which is what the paid model is needed for. As a detector it is no better than YOLO26s on people and about 30 times slower: 1.4 seconds per frame against under 0.1. Hosted, it would cost more than the whole current run.",
+    "tables": [
+      {
+        "caption": "Seconds found of seconds expected, by confidence threshold (false-alarm seconds in brackets)",
+        "columns": [
+          "Target",
+          "Threshold 0.15",
+          "Threshold 0.3",
+          "Threshold 0.5"
+        ],
+        "rows": [
+          [
+            "Person",
+            "32/32 (11 false)",
+            "32/32 (6 false)",
+            "30/32 (1 false)"
+          ],
+          [
+            "Person at night",
+            "13/13",
+            "13/13",
+            "11/13"
+          ],
+          [
+            "Truck",
+            "6/6 (2 false)",
+            "6/6 (1 false)",
+            "6/6 (0 false)"
+          ],
+          [
+            "Waste / rubbish pile",
+            "10/10 (6 false)",
+            "10/10 (1 false)",
+            "10/10 (0 false)"
+          ],
+          [
+            "Bag on the ground at night",
+            "4/5 (0 false)",
+            "1/5",
+            "0/5"
+          ],
+          [
+            "Mattress",
+            "2/8",
+            "1/8",
+            "0/8"
+          ],
+          [
+            "Shopping trolley",
+            "1/13",
+            "0/13",
+            "0/13"
+          ]
+        ]
+      },
+      {
+        "caption": "Speed and cost",
+        "columns": [
+          "Setup",
+          "Time per frame",
+          "What the 49 s video would take or cost"
+        ],
+        "rows": [
+          [
+            "YOLO26s (in use)",
+            "under 0.1 s",
+            "about 21 s, free"
+          ],
+          [
+            "SAM 3.1 local, 1 prompt",
+            "1.4 s",
+            "about 6 minutes at 5 frames per second, free"
+          ],
+          [
+            "SAM 3.1 local, 7 prompts",
+            "3.1 s",
+            "about 13 minutes at 5 frames per second, free"
+          ],
+          [
+            "SAM 3.1 hosted (fal.ai list price)",
+            "not measured",
+            "about $0.15, against $0.023 for the whole current run"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Where it is better than the earlier text-prompted detectors: the waste pile with no false alarms at 0.5, and the night bag in 4 of 5 seconds at a low threshold (none of the others found it at all).",
+      "Only single frames were tested, not its video tracking mode, and only the first video.",
+      "The hosted price is fal.ai's listed $0.01 per 16 frames, not a bill; no hosted call was made.",
+      "The test ran in a temporary Python environment outside the project; the project itself stays Rust-only."
+    ]
+  },
+  {
     "slug": "activity-gate",
     "title": "How do we skip seconds where nothing happens?",
     "question": "Most of a camera's day is empty. What decides, for free, which seconds get described?",
@@ -598,6 +697,156 @@
     ],
     "notes": [
       "This test video is a highlights reel, so the gate kept 44 of 52 seconds. The saving shown comes only from batching; on a normal camera the gate should remove most seconds as well, which has not been measured on long idle footage."
+    ]
+  },
+  {
+    "slug": "video-modes",
+    "title": "Frames or video clips?",
+    "question": "Is it cheaper or faster to show the model short video clips instead of single frames, and can the detector step be skipped altogether?",
+    "tested": "Three modes on both videos with the bench command: frames of each event (Claude Haiku 5.5), a clip of each event (Muse Ember), and the whole video as consecutive clips of up to 20 seconds with no detector (Muse Ember). Clips are re-encoded at 1080p and 5 frames per second.",
+    "decision": "All three are available; frames stays the default for now. The mode is chosen with --describe-mode or in the 'Describe from' menu when adding a video.",
+    "why": "The clip modes found as many facts as frames on both videos. On the street video they cost 18 to 24% less, and the whole-video mode took half the time because it skips the detector, which is over half of processing. On the short fly-tipping video the cost was the same. The default was not changed because the street video was run only once per mode.",
+    "tables": [
+      {
+        "caption": "Street camera video, 467 s (one run per clip mode; frames is the average of four runs)",
+        "columns": [
+          "Mode",
+          "Model",
+          "Facts found",
+          "Seconds described",
+          "Model calls",
+          "Time",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "Frames of each event",
+            "Claude Haiku 5.5",
+            "98.5%",
+            "372",
+            "30",
+            "about 340 s",
+            "$0.144"
+          ],
+          [
+            "Clip of each event",
+            "Muse Ember",
+            "99.4%",
+            "372",
+            "30",
+            "340 s",
+            "$0.110"
+          ],
+          [
+            "Whole video, no detector",
+            "Muse Ember",
+            "99.1%",
+            "468",
+            "31",
+            "164 s",
+            "$0.119"
+          ]
+        ]
+      },
+      {
+        "caption": "Fly-tipping video, 49 s (two runs per clip mode; frames is the average of eleven runs)",
+        "columns": [
+          "Mode",
+          "Model",
+          "Facts found",
+          "Time",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "Frames of each event",
+            "Claude Haiku 5.5",
+            "95.4%",
+            "about 50 s",
+            "$0.022"
+          ],
+          [
+            "Clip of each event",
+            "Muse Ember",
+            "95.2% and 96.5%",
+            "about 60 to 70 s",
+            "$0.025"
+          ],
+          [
+            "Whole video, no detector",
+            "Muse Ember",
+            "95.2% and 95.2%",
+            "33 s",
+            "$0.022"
+          ]
+        ]
+      },
+      {
+        "caption": "Smaller clips, whole-video mode on the fly-tipping video (two runs each)",
+        "columns": [
+          "Clip settings",
+          "Facts found",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "1080p, 5 frames per second (used)",
+            "95.2%",
+            "$0.022"
+          ],
+          [
+            "1080p, 2 frames per second",
+            "93.7%",
+            "$0.026"
+          ],
+          [
+            "1080p, 1 frame per second",
+            "86.6%",
+            "$0.021"
+          ],
+          [
+            "720p, 2 frames per second",
+            "84.2%",
+            "$0.025"
+          ]
+        ]
+      },
+      {
+        "caption": "Size of the 1.1 GB street video after re-encoding (no audio)",
+        "columns": [
+          "Settings",
+          "Size"
+        ],
+        "rows": [
+          [
+            "Original, 1080p, 30 frames per second, 20 Mbit/s",
+            "1,123 MB"
+          ],
+          [
+            "1080p, all frames",
+            "226 MB"
+          ],
+          [
+            "1080p, 5 frames per second (used for clips)",
+            "159 MB"
+          ],
+          [
+            "1080p, 2 frames per second",
+            "135 MB"
+          ],
+          [
+            "720p, 5 frames per second",
+            "66 MB"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Both clip modes consistently missed the shopping trolley on the fly-tipping video, which frames find.",
+      "Smaller or slower clips did not lower the cost, only the quality: the model charges by clip length, not by file size.",
+      "Even at 159 MB the street video is far too large for one request, so the whole-video mode sends consecutive clips. A 20-second clip is about 7 MB.",
+      "The whole-video mode pays for idle seconds. On a camera that is idle most of the day it would cost far more than the modes that use the detector; that has not been measured.",
+      "During the fly-tipping runs of the event-clip mode another test was using the machine, so its times are inflated."
     ]
   },
   {
