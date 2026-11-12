@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS videos (
     duration REAL,
     created_at INTEGER NOT NULL,
     width INTEGER,
-    height INTEGER
+    height INTEGER,
+    mode TEXT
 );
 CREATE TABLE IF NOT EXISTS shots (
     video_id TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,

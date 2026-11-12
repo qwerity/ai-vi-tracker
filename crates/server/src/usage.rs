@@ -75,6 +75,8 @@ pub struct VideoReport {
     /// Picture size in pixels, once known.
     pub width: Option<u32>,
     pub height: Option<u32>,
+    /// What the describing model was shown, once processed.
+    pub mode: Option<String>,
     pub created_at: i64,
     pub steps: Vec<UsageEntry>,
     pub questions: Vec<UsageEntry>,
@@ -226,6 +228,7 @@ pub fn build_report(
             duration: video.duration,
             width: video.width,
             height: video.height,
+            mode: video.mode,
             created_at: video.created_at,
             steps,
             questions,
@@ -306,6 +309,7 @@ mod tests {
             created_at: 0,
             width: None,
             height: None,
+            mode: None,
         }
     }
 

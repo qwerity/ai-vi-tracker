@@ -114,6 +114,8 @@ pub struct Processed {
     pub events: Vec<StoredEvent>,
     /// Time, tokens and cost of each step, in the order they ran.
     pub steps: Vec<UsageEntry>,
+    /// What the describing model was shown.
+    pub mode: DescribeMode,
 }
 
 /// A usage entry for a processing step; `usage` is zero for steps that run locally.
@@ -330,6 +332,7 @@ pub async fn process_video(
         rows,
         events: stored_events(&units, &described),
         steps,
+        mode: config.mode,
     })
 }
 
@@ -343,6 +346,7 @@ pub fn store_processed(store: &Store, video_id: &str, processed: &Processed) -> 
     let started = Instant::now();
     let timeline = Timeline {
         size: (processed.info.width, processed.info.height),
+        mode: processed.mode.as_str(),
         shots: &processed.shots,
         events: &processed.events,
         rows: &processed.rows,

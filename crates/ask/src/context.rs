@@ -143,6 +143,7 @@ mod tests {
             created_at: 0,
             width: None,
             height: None,
+            mode: None,
         }
     }
 

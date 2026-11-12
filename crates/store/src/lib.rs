@@ -76,6 +76,8 @@ pub struct Video {
     /// Picture size in pixels, known once the video has been processed.
     pub width: Option<u32>,
     pub height: Option<u32>,
+    /// What the describing model was shown: `frames`, `event-clips` or `whole-video`.
+    pub mode: Option<String>,
 }
 
 /// An event as stored: its span, the model's summary and what changed in the scene.
@@ -107,6 +109,8 @@ pub struct TimelineRow {
 pub struct Timeline<'a> {
     /// Picture width and height in pixels.
     pub size: (u32, u32),
+    /// What the describing model was shown, e.g. `frames`.
+    pub mode: &'a str,
     pub shots: &'a [Shot],
     pub events: &'a [StoredEvent],
     pub rows: &'a [TimelineRow],
@@ -143,23 +147,24 @@ fn video_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Video> {
         created_at: row.get(7)?,
         width: row.get(8)?,
         height: row.get(9)?,
+        mode: row.get(10)?,
     })
 }
 
 const ROW_COLUMNS: &str = "s.second, s.shot, s.t_start, s.t_end, s.active, s.model, s.frames, s.description";
-const VIDEO_COLUMNS: &str = "id, name, path, status, stage, error, duration, created_at, width, height";
+const VIDEO_COLUMNS: &str = "id, name, path, status, stage, error, duration, created_at, width, height, mode";
 
-/// Adds the picture-size columns to a database created before they existed.
-fn add_video_size_columns(connection: &Connection) -> Result<(), StoreError> {
-    let has_width: bool = connection.query_row(
-        "SELECT EXISTS (SELECT 1 FROM pragma_table_info('videos') WHERE name = 'width')",
-        [],
-        |row| row.get(0),
-    )?;
-    if !has_width {
-        connection.execute_batch(
-            "ALTER TABLE videos ADD COLUMN width INTEGER; ALTER TABLE videos ADD COLUMN height INTEGER;",
+/// Adds the columns that databases created by earlier versions lack.
+fn add_missing_video_columns(connection: &Connection) -> Result<(), StoreError> {
+    for (name, kind) in [("width", "INTEGER"), ("height", "INTEGER"), ("mode", "TEXT")] {
+        let present: bool = connection.query_row(
+            "SELECT EXISTS (SELECT 1 FROM pragma_table_info('videos') WHERE name = ?1)",
+            [name],
+            |row| row.get(0),
         )?;
+        if !present {
+            connection.execute_batch(&format!("ALTER TABLE videos ADD COLUMN {name} {kind};"))?;
+        }
     }
     Ok(())
 }
@@ -175,7 +180,7 @@ impl Store {
         // WAL is a property of the database file, so it only needs setting once.
         connection.pragma_update(None, "journal_mode", "WAL")?;
         connection.execute_batch(schema::SCHEMA)?;
-        add_video_size_columns(&connection)?;
+        add_missing_video_columns(&connection)?;
         drop(connection);
         store.seed_investigations()?;
         Ok(store)
@@ -284,8 +289,8 @@ impl Store {
         let mut connection = self.connect()?;
         let transaction = connection.transaction()?;
         let updated = transaction.execute(
-            "UPDATE videos SET duration = ?2, width = ?3, height = ?4 WHERE id = ?1",
-            params![id, duration, timeline.size.0, timeline.size.1],
+            "UPDATE videos SET duration = ?2, width = ?3, height = ?4, mode = ?5 WHERE id = ?1",
+            params![id, duration, timeline.size.0, timeline.size.1, timeline.mode],
         )?;
         if updated == 0 {
             return Err(StoreError::NotFound(id.to_owned()));
@@ -475,7 +480,7 @@ mod tests {
             .save_timeline(
                 "v1",
                 3.0,
-                &Timeline { size: (1920, 1080), shots: &shots, events: &events, rows: &rows },
+                &Timeline { size: (1920, 1080), mode: "frames", shots: &shots, events: &events, rows: &rows },
             )
             .expect("save");
         assert_eq!(store.timeline("v1").expect("read"), rows.to_vec());
@@ -485,7 +490,13 @@ mod tests {
             .save_timeline(
                 "v1",
                 3.0,
-                &Timeline { size: (1920, 1080), shots: &shots, events: &[], rows: &rows[..1] },
+                &Timeline {
+                    size: (1920, 1080),
+                    mode: "frames",
+                    shots: &shots,
+                    events: &[],
+                    rows: &rows[..1],
+                },
             )
             .expect("save");
         assert_eq!(store.timeline("v1").expect("read").len(), 1);
@@ -503,7 +514,7 @@ mod tests {
             .save_timeline(
                 "v1",
                 3.0,
-                &Timeline { size: (1920, 1080), shots: &shots, events: &[], rows: &rows },
+                &Timeline { size: (1920, 1080), mode: "frames", shots: &shots, events: &[], rows: &rows },
             )
             .expect("save");
         let found = store.search("v1", "Who left the mattress?", 5).expect("search");
