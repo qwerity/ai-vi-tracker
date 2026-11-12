@@ -13,6 +13,9 @@ cargo build --release
 
 Add a video in the page, wait for it to be analysed, then browse the events and timeline or
 ask questions. Answers come with time ranges you can click to jump to in the video.
+"Find" is the fast alternative to "Ask": a decision model (Cloudflare Clef-omni or Levanto
+Sage2) lists the events that match the question in under a second, without a written answer.
+It appears when `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AUTH_TOKEN`, or `SAGE_API_KEY`, are set.
 
 The "Workflow & usage" page (top right, or `/#usage`) shows the processing steps with the
 models and settings in use, the total cost, and for each video how long every step took and
@@ -32,6 +35,7 @@ and `OPENROUTER_API_KEY` in the environment or in `.env`.
 ```
 vi-tracker process VIDEO [--export timeline.jsonl]   # analyse one file, print its events
 vi-tracker ask VIDEO_ID "What was left by the cabinet?"
+vi-tracker find VIDEO_ID "Is there a propane truck?" [--finder clef-omni|sage-2]
 vi-tracker serve [--address 127.0.0.1:8080]
 ```
 
@@ -58,6 +62,7 @@ mv yolo26s.onnx models/
 | `crates/llm` (`vit-llm`) | Model client, event description, expansion to per-second rows |
 | `crates/store` (`vit-store`) | SQLite knowledge base with full-text search |
 | `crates/ask` (`vit-ask`) | Question answering over a stored timeline |
+| `crates/find` (`vit-find`) | Finding the events that match a question with a decision model |
 | `crates/pipeline` (`vit-pipeline`) | End-to-end processing of one video |
 | `crates/server` (`vit-server`) | Web server and the browser UI (`ui/index.html`) |
 | `crates/cli` (`vi-tracker`) | The binary |

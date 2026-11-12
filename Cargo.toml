@@ -16,6 +16,7 @@ vit-events = { path = "crates/events" }
 vit-llm = { path = "crates/llm" }
 vit-store = { path = "crates/store" }
 vit-ask = { path = "crates/ask" }
+vit-find = { path = "crates/find" }
 vit-pipeline = { path = "crates/pipeline" }
 vit-server = { path = "crates/server" }
 

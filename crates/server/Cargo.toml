@@ -15,6 +15,7 @@ tower.workspace = true
 tower-http.workspace = true
 tracing.workspace = true
 vit-ask.workspace = true
+vit-find.workspace = true
 vit-llm.workspace = true
 vit-pipeline.workspace = true
 vit-store.workspace = true

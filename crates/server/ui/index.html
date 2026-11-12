@@ -65,6 +65,10 @@
   form input { flex: 1; min-width: 0; font: inherit; padding: 9px 11px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
   form button { border: 0; border-radius: var(--radius); padding: 9px 16px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
   form button:disabled { opacity: 0.5; cursor: default; }
+  form button.second { background: var(--panel); color: var(--accent); border: 1px solid var(--accent); }
+  form select { font: inherit; font-size: 13px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 0 6px; }
+  .qa .meta { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+  .qa .event { margin-top: 6px; font-size: 14px; }
   .answers { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 10px; align-content: start; padding-right: 4px; }
   .hint { color: var(--muted); font-size: 13px; }
   .qa { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 11px 13px; }
@@ -190,7 +194,9 @@
         <div class="answers" id="answers"><p class="hint">Answers appear here. Click a time under an answer to jump to that moment.</p></div>
         <form id="ask">
           <input id="question" placeholder="e.g. What was left by the cabinet, and when?" autocomplete="off" aria-label="Question">
-          <button id="send" type="submit">Ask</button>
+          <button id="send" type="submit" title="A written answer from the language model">Ask</button>
+          <button id="find" type="button" class="second" title="Instantly lists the matching events, without a written answer" hidden>Find</button>
+          <select id="finder" aria-label="Decision model for Find" hidden></select>
         </form>
       </section>
     </div>
@@ -281,6 +287,7 @@ async function showVideo(video) {
   notice.className = `notice ${video.status}`;
   notice.textContent = video.status === "failed" ? `Processing failed: ${video.error || "unknown error"}` : statusText(video);
   $("send").disabled = video.status !== "done";
+  $("find").disabled = video.status !== "done";
   if (video.status !== "done") {
     $("events").replaceChildren();
     $("rows").replaceChildren();
@@ -423,6 +430,58 @@ $("ask").addEventListener("submit", async (event) => {
   }
 });
 
+async function findMoments() {
+  const input = $("question");
+  const question = input.value.trim();
+  if (!question || !state.current) return;
+  const card = el("div", "qa");
+  const meta = el("p", "meta", "Searching…");
+  card.append(el("p", "q", question), meta);
+  $("answers").querySelector(".hint")?.remove();
+  $("answers").append(card);
+  card.scrollIntoView({ block: "end" });
+  input.value = "";
+  $("find").disabled = true;
+  try {
+    const found = await api(`/api/videos/${state.current}/find`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, model: $("finder").value || null }),
+    });
+    const count = found.moments.length;
+    let summary = `${count} matching event${count === 1 ? "" : "s"} · ${found.model} · ${found.seconds.toFixed(1)} s`;
+    if (found.answer_yes !== null) summary = `Probably ${found.answer_yes > 0.5 ? "yes" : "no"} (${Math.round(found.answer_yes * 100)}% yes) · ${summary}`;
+    meta.textContent = summary;
+    for (const moment of found.moments) {
+      const item = el("button", "event");
+      item.type = "button";
+      item.append(el("span", "time", `${clock(moment.t_start)} – ${clock(moment.t_end)} · ${Math.round(moment.confidence * 100)}% sure`), el("div", "", moment.summary));
+      item.addEventListener("click", () => seek(moment.t_start, moment.t_end));
+      card.append(item);
+    }
+    card.scrollIntoView({ block: "nearest" });
+  } catch (error) {
+    card.classList.add("error");
+    meta.textContent = error.message;
+  } finally {
+    $("find").disabled = false;
+    input.focus();
+  }
+}
+$("find").addEventListener("click", findMoments);
+
+async function loadSettings() {
+  try {
+    const settings = await api("/api/settings");
+    const models = settings.find_models;
+    $("find").hidden = models.length === 0;
+    $("finder").hidden = models.length < 2;
+    $("finder").replaceChildren(...models.map((model) => el("option", "", model)));
+  } catch {
+    $("find").hidden = true;
+  }
+}
+
 const money = (micros) => {
   const dollars = micros / 1e6;
   return `$${dollars.toFixed(dollars >= 1 ? 2 : 4)}`;
@@ -497,7 +556,14 @@ function renderFlow(report) {
       sums.set(step.step, sum);
     }
   }
-  const questions = report.videos.reduce((total, video) => total + video.questions.length, 0);
+  // Searches are stored as questions whose tool ends in "(find)".
+  const asked = { answers: { count: 0, seconds: 0, cost_micros: 0 }, searches: { count: 0, seconds: 0, cost_micros: 0 } };
+  for (const question of report.videos.flatMap((video) => video.questions)) {
+    const sum = question.tool.endsWith("(find)") ? asked.searches : asked.answers;
+    sum.count += 1;
+    sum.seconds += question.seconds;
+    sum.cost_micros += question.cost_micros;
+  }
   $("flow").replaceChildren(...report.workflow.map((step) => {
     const card = el("li", step.paid ? "paid" : "");
     const what = el("p", "what", step.what);
@@ -508,8 +574,10 @@ function renderFlow(report) {
     if (sum) {
       measured = `${percent(sum.seconds, report.processing.seconds)}% of processing time`;
       if (step.paid) measured += ` · ${money(sum.cost_micros / report.videos_measured)} per video`;
-    } else if (step.paid && questions) {
-      measured = `${questions} question${questions === 1 ? "" : "s"} · ${money(report.asking.cost_micros / questions)} each · ${span(report.asking.seconds / questions)} each`;
+    } else if (step.paid) {
+      const used = step.name === "Finding moments" ? asked.searches : asked.answers;
+      const noun = step.name === "Finding moments" ? "search" : "question";
+      if (used.count) measured = `${used.count} ${noun}${used.count === 1 ? "" : noun === "search" ? "es" : "s"} · ${money(used.cost_micros / used.count)} each · ${span(used.seconds / used.count)} each`;
     }
     card.append(el("span", "measured", measured));
     return card;
@@ -696,6 +764,7 @@ $("nav-videos").addEventListener("click", () => { location.hash = ""; });
 window.addEventListener("hashchange", showPage);
 
 showPage();
+loadSettings();
 refresh();
 </script>
 </body>

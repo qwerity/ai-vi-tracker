@@ -9,6 +9,7 @@ use std::sync::Arc;
 use anyhow::{Context as _, bail};
 use clap::{Args, Parser, Subcommand};
 use vit_ask::{answer_question, gather_context};
+use vit_find::{DecisionClient, find_moments};
 use vit_llm::{ChatClient, ChatOptions};
 use vit_pipeline::{PipelineConfig, new_video_id, process_video, store_processed, video_dir};
 use vit_server::AppState;
@@ -61,6 +62,14 @@ enum Command {
     },
     /// Ask a question about a processed video.
     Ask { video_id: String, question: String },
+    /// List the events that answer a question, using a fast decision model instead of a written answer.
+    Find {
+        video_id: String,
+        question: String,
+        /// Decision model to use: clef-omni or sage-2. Defaults to the first one with a key.
+        #[arg(long)]
+        finder: Option<String>,
+    },
 }
 
 /// Reads `KEY=VALUE` lines; blank lines and `#` comments are skipped, quotes around values removed.
@@ -81,17 +90,35 @@ fn parse_env_file(text: &str) -> HashMap<String, String> {
         .collect()
 }
 
-fn api_key(common: &Common) -> anyhow::Result<String> {
-    if let Ok(value) = std::env::var(&common.api_key_name)
+/// Reads a non-empty value from the environment, or else from the env file.
+fn secret(common: &Common, name: &str) -> Option<String> {
+    if let Ok(value) = std::env::var(name)
         && !value.is_empty()
     {
-        return Ok(value);
+        return Some(value);
     }
-    let from_file = std::fs::read_to_string(&common.env_file)
+    std::fs::read_to_string(&common.env_file)
         .ok()
-        .and_then(|text| parse_env_file(&text).remove(&common.api_key_name))
-        .filter(|value| !value.is_empty());
-    from_file.with_context(|| {
+        .and_then(|text| parse_env_file(&text).remove(name))
+        .filter(|value| !value.is_empty())
+}
+
+/// The decision models a key is configured for: Cloudflare Clef-omni first, then Levanto Sage2.
+fn finders(common: &Common) -> anyhow::Result<Vec<DecisionClient>> {
+    let mut found = Vec::new();
+    if let (Some(account), Some(token)) =
+        (secret(common, "CLOUDFLARE_ACCOUNT_ID"), secret(common, "CLOUDFLARE_AUTH_TOKEN"))
+    {
+        found.push(DecisionClient::clef_omni(&account, &token).context("could not set up Clef-omni")?);
+    }
+    if let Some(key) = secret(common, "SAGE_API_KEY") {
+        found.push(DecisionClient::sage2(&key).context("could not set up Sage2")?);
+    }
+    Ok(found)
+}
+
+fn api_key(common: &Common) -> anyhow::Result<String> {
+    secret(common, &common.api_key_name).with_context(|| {
         format!("{} is not set in the environment or in {}", common.api_key_name, common.env_file.display())
     })
 }
@@ -124,7 +151,8 @@ async fn serve(common: &Common, address: SocketAddr) -> anyhow::Result<()> {
         client(&common.describe_model, &key)?,
         client(&common.ask_model, &key)?,
         pipeline_config(common)?,
-    );
+    )
+    .with_finders(finders(common)?);
     println!("Open http://{address} in your browser");
     vit_server::serve(state, address).await.with_context(|| format!("the server on {address} stopped"))
 }
@@ -232,6 +260,42 @@ async fn ask(common: &Common, video_id: &str, question: &str) -> anyhow::Result<
     store.record_usage(video_id, &[entry]).context("could not record the question's usage")
 }
 
+async fn find(common: &Common, video_id: &str, question: &str, finder: Option<&str>) -> anyhow::Result<()> {
+    let store = open_store(common)?;
+    let available = finders(common)?;
+    let client = match finder {
+        Some(name) => available.iter().find(|client| client.name() == name),
+        None => available.first(),
+    }
+    .context(
+        "no matching decision model: set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AUTH_TOKEN (clef-omni) \
+         or SAGE_API_KEY (sage-2)",
+    )?;
+    store.video(video_id).context("could not read the video")?;
+    let events = store.events(video_id).context("could not read the video's events")?;
+    let found = find_moments(client, &events, question).await.context("the search failed")?;
+    if let Some(yes) = found.answer_yes {
+        println!("answer: {} ({:.0}% yes)", if yes > 0.5 { "yes" } else { "no" }, yes * 100.0);
+    }
+    for moment in &found.moments {
+        println!(
+            "  event {} [{:.1}-{:.1}s] {:.0}%",
+            moment.index,
+            moment.t_start,
+            moment.t_end,
+            moment.confidence * 100.0
+        );
+    }
+    println!(
+        "model: {}, time: {:.1}s, input tokens: {}, cost: ${:.6}",
+        found.model,
+        found.seconds,
+        found.input_tokens,
+        micros_to_dollars(found.cost_micros)
+    );
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
@@ -244,6 +308,9 @@ async fn main() -> anyhow::Result<()> {
         Command::Serve { address } => serve(&cli.common, *address).await,
         Command::Process { video, export } => process(&cli.common, video, export.as_deref()).await,
         Command::Ask { video_id, question } => ask(&cli.common, video_id, question).await,
+        Command::Find { video_id, question, finder } => {
+            find(&cli.common, video_id, question, finder.as_deref()).await
+        }
     }
 }
 

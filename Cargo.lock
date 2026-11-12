@@ -1915,6 +1915,7 @@ dependencies = [
  "tokio",
  "tracing-subscriber",
  "vit-ask",
+ "vit-find",
  "vit-llm",
  "vit-pipeline",
  "vit-server",
@@ -1960,6 +1961,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "vit-find"
+version = "0.1.0"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "vit-core",
+ "vit-store",
+]
+
+[[package]]
 name = "vit-llm"
 version = "0.1.0"
 dependencies = [
@@ -2000,6 +2013,7 @@ dependencies = [
  "tower-http 0.7.1",
  "tracing",
  "vit-ask",
+ "vit-find",
  "vit-llm",
  "vit-pipeline",
  "vit-store",

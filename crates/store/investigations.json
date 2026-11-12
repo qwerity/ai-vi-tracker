@@ -808,67 +808,87 @@
     "slug": "decision-models",
     "title": "Can a decision model (Jev, Clef, Sage) answer the questions?",
     "question": "Decision models are very cheap and fast. Can one replace the language model for questions about a video?",
-    "tested": "Cloudflare Clef and Clef-omni, and Levanto Sage2 through its Jev-compatible format, on the same six questions. Each was given the list of a video's events and asked, per event, whether it is needed to answer the question, plus whether the answer is yes.",
-    "decision": "Not as a replacement: they cannot write an answer. They are a strong candidate for a fast 'find the moments' mode, which is not built yet.",
-    "why": "A decision model returns only yes/no, a choice or a score, never text. But all three picked every event needed for all six questions, in under a second and at roughly a seventh of the language model's cost, and all three got both yes/no questions right.",
+    "tested": "Cloudflare Clef and Clef-omni, and Levanto Sage2 through its Jev-compatible format. Each was given the list of a video's events and asked, per event, whether it is needed to answer the question, plus whether the answer is yes. First six questions in a script, then eight through the finished Find feature.",
+    "decision": "Built as a second mode: the Find button lists the matching events in under a second. Ask still gives the written answer. Clef-omni is the default; Sage2 can be picked next to the button.",
+    "why": "A decision model returns only yes/no, a choice or a score, never text, so it cannot replace the written answer. But both models picked every needed event in all eight searches and got all three yes/no questions right, in about a tenth of the time and, for Clef-omni, about a seventh of the cost.",
     "tables": [
       {
-        "caption": "Six questions; 10 events were needed in total",
+        "caption": "Find feature, eight searches over both videos; 19 events were needed in total",
         "columns": [
           "Model",
           "Needed events found",
           "Wrong events picked",
           "Yes/no questions right",
+          "Seconds per search",
+          "Cost per search"
+        ],
+        "rows": [
+          [
+            "Clef-omni",
+            "19 of 19",
+            "5",
+            "3 of 3",
+            "0.2 to 0.7",
+            "$0.0002 to $0.0008"
+          ],
+          [
+            "Sage2 (Jev format)",
+            "19 of 19",
+            "5",
+            "3 of 3",
+            "0.9 to 1.7",
+            "price not published"
+          ],
+          [
+            "Claude Haiku 5.5 written answer, for comparison",
+            "–",
+            "–",
+            "–",
+            "3.6",
+            "$0.0036"
+          ]
+        ]
+      },
+      {
+        "caption": "Earlier script test, six questions; 10 events were needed",
+        "columns": [
+          "Model",
+          "Needed events found",
+          "Wrong events picked",
           "Seconds per question",
-          "Input tokens per question",
-          "Cost per question"
+          "Input tokens per question"
         ],
         "rows": [
           [
             "Clef-omni",
             "10 of 10",
             "2",
-            "2 of 2",
             "0.3",
-            "3,501",
-            "about $0.0005"
+            "3,501"
           ],
           [
             "Clef",
             "10 of 10",
             "3",
-            "2 of 2",
             "0.6",
-            "3,542",
-            "not looked up"
+            "3,542"
           ],
           [
             "Sage2 (Jev format)",
             "10 of 10",
             "3",
-            "2 of 2",
             "0.9",
-            "2,759",
-            "not looked up"
-          ],
-          [
-            "Claude Haiku 5.5, for comparison",
-            "writes a full answer",
-            "–",
-            "–",
-            "3.6",
-            "about 30,000",
-            "$0.0036"
+            "2,759"
           ]
         ]
       }
     ],
     "notes": [
       "Jev itself (TypeSafe AI) was not tested: it is behind an early-access waitlist and there is no key for it. Sage2 accepts the same request format.",
-      "The wrong picks were arguable: events that mention something left behind for the 'at night' question, and a cyclist or joggers with a dog for the dog-walking question.",
-      "Clef-omni's cost is worked out from Cloudflare's listed $0.15 per million input tokens, not from a bill.",
-      "The decision models saw only the event summaries, not the second-by-second timeline, which is why they use far fewer tokens.",
-      "Only six questions, one run each."
+      "Where they went wrong: Clef-omni added four events without a dog to the dog-walking question and two joggers to the cyclist question. Sage2 was exact on those but added five daytime events to the 'at night' question.",
+      "Clef-omni's cost is worked out from Cloudflare's listed $0.15 per million input tokens, not from a bill. Sage2 searches show as 'not reported' on the usage page.",
+      "The decision models see only the event summaries, not the second-by-second timeline, so they cannot find something the summary leaves out.",
+      "Few questions, one run each."
     ]
   }
 ]

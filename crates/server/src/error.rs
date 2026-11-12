@@ -38,6 +38,19 @@ impl From<StoreError> for ApiError {
     }
 }
 
+impl From<vit_find::FindError> for ApiError {
+    fn from(error: vit_find::FindError) -> Self {
+        use vit_find::FindError;
+        match error {
+            FindError::EmptyQuestion => Self::BadRequest(error.to_string()),
+            FindError::NoEvents => Self::Conflict(error.to_string()),
+            FindError::Request(_) | FindError::Rejected { .. } | FindError::Reply(_) => {
+                Self::Internal(error.to_string())
+            }
+        }
+    }
+}
+
 impl From<AskError> for ApiError {
     fn from(error: AskError) -> Self {
         match error {

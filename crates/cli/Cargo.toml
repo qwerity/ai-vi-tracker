@@ -13,6 +13,7 @@ serde_json.workspace = true
 tokio.workspace = true
 tracing-subscriber.workspace = true
 vit-ask.workspace = true
+vit-find.workspace = true
 vit-llm.workspace = true
 vit-pipeline.workspace = true
 vit-server.workspace = true

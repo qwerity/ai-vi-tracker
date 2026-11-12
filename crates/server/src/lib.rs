@@ -12,6 +12,7 @@ use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, RwLock};
 
 use tokio::sync::{Mutex, Semaphore};
+use vit_find::DecisionClient;
 use vit_llm::ChatClient;
 use vit_pipeline::PipelineConfig;
 use vit_store::Store;
@@ -34,6 +35,8 @@ pub struct AppState {
     /// One video is processed at a time; the detector uses all cores.
     pub queue: Arc<Semaphore>,
     pub counter: Arc<AtomicU64>,
+    /// Decision models available for finding moments; empty if no key for one is configured.
+    pub finders: Arc<Vec<DecisionClient>>,
     /// Held while a question is answered, so its usage can be read off the shared client.
     pub ask_meter: Arc<Mutex<()>>,
 }
@@ -56,12 +59,20 @@ impl AppState {
             config,
             queue: Arc::new(Semaphore::new(1)),
             counter: Arc::new(AtomicU64::new(0)),
+            finders: Arc::new(Vec::new()),
             ask_meter: Arc::new(Mutex::new(())),
         }
     }
 }
 
 impl AppState {
+    /// Makes these decision models available for finding moments.
+    #[must_use]
+    pub fn with_finders(mut self, finders: Vec<DecisionClient>) -> Self {
+        self.finders = Arc::new(finders);
+        self
+    }
+
     /// The client currently used to answer questions.
     #[must_use]
     pub fn ask_client(&self) -> Arc<ChatClient> {

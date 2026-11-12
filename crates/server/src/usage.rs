@@ -86,6 +86,8 @@ pub struct Report {
     /// The model answering questions now, and the ones offered in its place.
     pub ask_model: String,
     pub ask_models: Vec<AskModelOption>,
+    /// Decision models set up for finding moments.
+    pub find_models: Vec<String>,
     pub processing: Totals,
     pub asking: Totals,
     /// Videos with recorded processing usage, and their combined length in seconds.
@@ -112,7 +114,7 @@ pub fn workflow(state: &AppState) -> Vec<WorkflowStep> {
         paid: true,
         what,
     };
-    vec![
+    let mut steps = vec![
         local(
             STEP_SAMPLE,
             "ffmpeg, on this computer",
@@ -162,7 +164,17 @@ pub fn workflow(state: &AppState) -> Vec<WorkflowStep> {
              which answers with the times it relied on."
                 .to_owned(),
         ),
-    ]
+    ];
+    if !state.finders.is_empty() {
+        steps.push(paid(
+            "Finding moments",
+            &find_models(state).join(", "),
+            "The fast alternative to a written answer: a decision model is shown the list of events \
+             and marks the ones needed to answer the question. It returns time ranges, not text."
+                .to_owned(),
+        ));
+    }
+    steps
 }
 
 /// Groups usage entries by video, newest video first, and sums them.
@@ -170,6 +182,7 @@ pub fn workflow(state: &AppState) -> Vec<WorkflowStep> {
 pub fn build_report(
     workflow: Vec<WorkflowStep>,
     ask_model: String,
+    find_models: Vec<String>,
     videos: Vec<Video>,
     usage: Vec<VideoUsage>,
 ) -> Report {
@@ -181,6 +194,7 @@ pub fn build_report(
         workflow,
         ask_model,
         ask_models: ASK_MODELS.to_vec(),
+        find_models,
         processing: Totals::default(),
         asking: Totals::default(),
         videos_measured: 0,
@@ -221,7 +235,20 @@ pub async fn get_usage(State(state): State<AppState>) -> Result<Json<Report>, Ap
     let store = state.store.clone();
     let (videos, usage) =
         tokio::task::spawn_blocking(move || Ok::<_, ApiError>((store.videos()?, store.usage()?))).await??;
-    Ok(Json(build_report(steps, state.ask_client().model().to_owned(), videos, usage)))
+    let ask_model = state.ask_client().model().to_owned();
+    Ok(Json(build_report(steps, ask_model, find_models(&state), videos, usage)))
+}
+
+fn find_models(state: &AppState) -> Vec<String> {
+    state.finders.iter().map(|finder| finder.name().to_owned()).collect()
+}
+
+/// `GET /api/settings`: the question model in use and the decision models available.
+pub async fn get_settings(State(state): State<AppState>) -> Json<serde_json::Value> {
+    Json(serde_json::json!({
+        "ask_model": state.ask_client().model(),
+        "find_models": find_models(&state),
+    }))
 }
 
 #[derive(Deserialize)]
@@ -298,8 +325,13 @@ mod tests {
             entry("a", UsageKind::Question, 2.0, 40),
             entry("gone", UsageKind::Process, 9.0, 900),
         ];
-        let report =
-            build_report(Vec::new(), "m".to_owned(), vec![video("a", Some(49.0)), video("b", None)], usage);
+        let report = build_report(
+            Vec::new(),
+            "m".to_owned(),
+            Vec::new(),
+            vec![video("a", Some(49.0)), video("b", None)],
+            usage,
+        );
         assert_eq!(report.videos.len(), 2);
         assert_eq!((report.videos[0].steps.len(), report.videos[0].questions.len()), (2, 1));
         assert_eq!(report.videos[0].processing.cost_micros, 500);

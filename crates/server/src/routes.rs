@@ -10,6 +10,7 @@ use tokio::io::AsyncWriteExt;
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 use vit_ask::{Answer, answer_question, gather_context};
+use vit_find::{Found, find_moments};
 use vit_store::{Investigation, TimelineRow, UsageEntry, UsageKind, Video};
 
 use crate::AppState;
@@ -29,6 +30,8 @@ pub fn router(state: AppState) -> Router {
         .route("/api/videos/{id}/timeline", get(get_timeline))
         .route("/api/videos/{id}/file", get(get_file))
         .route("/api/videos/{id}/ask", post(ask))
+        .route("/api/videos/{id}/find", post(find))
+        .route("/api/settings", get(crate::usage::get_settings))
         .route("/api/usage", get(crate::usage::get_usage))
         .route("/api/investigations", get(list_investigations))
         .route("/api/settings/ask-model", put(crate::usage::set_ask_model))
@@ -191,6 +194,57 @@ async fn ask(
         tracing::error!(?error, "could not record the question's usage");
     }
     Ok(Json(answer))
+}
+
+#[derive(Deserialize)]
+struct FindRequest {
+    question: String,
+    /// Name of the decision model to use; the first configured one if absent.
+    model: Option<String>,
+}
+
+/// Marks a usage entry as a search, so it is counted apart from written answers.
+pub const FIND_SUFFIX: &str = " (find)";
+
+async fn find(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(request): Json<FindRequest>,
+) -> Result<Json<Found>, ApiError> {
+    let finder = match &request.model {
+        Some(name) => state.finders.iter().find(|finder| finder.name() == name),
+        None => state.finders.first(),
+    }
+    .ok_or_else(|| {
+        ApiError::Conflict(
+            "no decision model is set up: add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AUTH_TOKEN, or \
+             SAGE_API_KEY, to .env and restart"
+                .to_owned(),
+        )
+    })?;
+    let (store, video_id) = (state.store.clone(), id.clone());
+    let events = blocking(move || {
+        store.video(&video_id)?;
+        store.events(&video_id)
+    })
+    .await?;
+    let found = find_moments(finder, &events, &request.question).await?;
+    let entry = UsageEntry {
+        kind: UsageKind::Question,
+        step: request.question.trim().chars().take(200).collect(),
+        tool: format!("{}{FIND_SUFFIX}", found.model),
+        seconds: found.seconds,
+        calls: 1,
+        input_tokens: found.input_tokens,
+        output_tokens: 0,
+        cost_micros: found.cost_micros,
+    };
+    let store = state.store.clone();
+    // The result is still returned if its usage cannot be recorded.
+    if let Err(error) = blocking(move || store.record_usage(&id, &[entry])).await {
+        tracing::error!(?error, "could not record the search's usage");
+    }
+    Ok(Json(found))
 }
 
 #[cfg(test)]
