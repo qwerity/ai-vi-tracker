@@ -141,6 +141,8 @@ mod tests {
             error: None,
             duration: Some(6.0),
             created_at: 0,
+            width: None,
+            height: None,
         }
     }
 

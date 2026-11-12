@@ -73,6 +73,9 @@ pub struct Video {
     pub error: Option<String>,
     pub duration: Option<f64>,
     pub created_at: i64,
+    /// Picture size in pixels, known once the video has been processed.
+    pub width: Option<u32>,
+    pub height: Option<u32>,
 }
 
 /// An event as stored: its span, the model's summary and what changed in the scene.
@@ -102,6 +105,8 @@ pub struct TimelineRow {
 /// Everything produced by processing one video.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Timeline<'a> {
+    /// Picture width and height in pixels.
+    pub size: (u32, u32),
     pub shots: &'a [Shot],
     pub events: &'a [StoredEvent],
     pub rows: &'a [TimelineRow],
@@ -136,11 +141,28 @@ fn video_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Video> {
         error: row.get(5)?,
         duration: row.get(6)?,
         created_at: row.get(7)?,
+        width: row.get(8)?,
+        height: row.get(9)?,
     })
 }
 
 const ROW_COLUMNS: &str = "s.second, s.shot, s.t_start, s.t_end, s.active, s.model, s.frames, s.description";
-const VIDEO_COLUMNS: &str = "id, name, path, status, stage, error, duration, created_at";
+const VIDEO_COLUMNS: &str = "id, name, path, status, stage, error, duration, created_at, width, height";
+
+/// Adds the picture-size columns to a database created before they existed.
+fn add_video_size_columns(connection: &Connection) -> Result<(), StoreError> {
+    let has_width: bool = connection.query_row(
+        "SELECT EXISTS (SELECT 1 FROM pragma_table_info('videos') WHERE name = 'width')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !has_width {
+        connection.execute_batch(
+            "ALTER TABLE videos ADD COLUMN width INTEGER; ALTER TABLE videos ADD COLUMN height INTEGER;",
+        )?;
+    }
+    Ok(())
+}
 
 impl Store {
     /// Opens the knowledge base, creating the file and tables if needed.
@@ -153,6 +175,7 @@ impl Store {
         // WAL is a property of the database file, so it only needs setting once.
         connection.pragma_update(None, "journal_mode", "WAL")?;
         connection.execute_batch(schema::SCHEMA)?;
+        add_video_size_columns(&connection)?;
         drop(connection);
         store.seed_investigations()?;
         Ok(store)
@@ -260,7 +283,11 @@ impl Store {
     pub fn save_timeline(&self, id: &str, duration: f64, timeline: &Timeline<'_>) -> Result<(), StoreError> {
         let mut connection = self.connect()?;
         let transaction = connection.transaction()?;
-        if transaction.execute("UPDATE videos SET duration = ?2 WHERE id = ?1", params![id, duration])? == 0 {
+        let updated = transaction.execute(
+            "UPDATE videos SET duration = ?2, width = ?3, height = ?4 WHERE id = ?1",
+            params![id, duration, timeline.size.0, timeline.size.1],
+        )?;
+        if updated == 0 {
             return Err(StoreError::NotFound(id.to_owned()));
         }
         for table in ["shots", "events", "seconds", "seconds_fts"] {
@@ -445,13 +472,21 @@ mod tests {
         let rows = [row(0, "Empty yard.", false), row(1, "A person carries a mattress.", true)];
         let events = [event()];
         store
-            .save_timeline("v1", 3.0, &Timeline { shots: &shots, events: &events, rows: &rows })
+            .save_timeline(
+                "v1",
+                3.0,
+                &Timeline { size: (1920, 1080), shots: &shots, events: &events, rows: &rows },
+            )
             .expect("save");
         assert_eq!(store.timeline("v1").expect("read"), rows.to_vec());
         assert_eq!(store.events("v1").expect("read"), events.to_vec());
         assert_eq!(store.video("v1").expect("exists").duration, Some(3.0));
         store
-            .save_timeline("v1", 3.0, &Timeline { shots: &shots, events: &[], rows: &rows[..1] })
+            .save_timeline(
+                "v1",
+                3.0,
+                &Timeline { size: (1920, 1080), shots: &shots, events: &[], rows: &rows[..1] },
+            )
             .expect("save");
         assert_eq!(store.timeline("v1").expect("read").len(), 1);
         assert!(store.events("v1").expect("read").is_empty());
@@ -464,7 +499,13 @@ mod tests {
         store.insert_video("v2", "b", "/b").expect("insert");
         let shots = [Shot { index: 0, start: 0.0, end: 3.0 }];
         let rows = [row(0, "Empty yard.", false), row(1, "A person carries a mattress.", true)];
-        store.save_timeline("v1", 3.0, &Timeline { shots: &shots, events: &[], rows: &rows }).expect("save");
+        store
+            .save_timeline(
+                "v1",
+                3.0,
+                &Timeline { size: (1920, 1080), shots: &shots, events: &[], rows: &rows },
+            )
+            .expect("save");
         let found = store.search("v1", "Who left the mattress?", 5).expect("search");
         assert_eq!(found, vec![1]);
         assert!(store.search("v2", "mattress", 5).expect("search").is_empty());

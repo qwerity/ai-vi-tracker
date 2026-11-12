@@ -72,6 +72,9 @@ pub struct VideoReport {
     pub status: Status,
     /// Length of the video in seconds, once known.
     pub duration: Option<f64>,
+    /// Picture size in pixels, once known.
+    pub width: Option<u32>,
+    pub height: Option<u32>,
     pub created_at: i64,
     pub steps: Vec<UsageEntry>,
     pub questions: Vec<UsageEntry>,
@@ -219,6 +222,8 @@ pub fn build_report(
             name: video.name,
             status: video.status,
             duration: video.duration,
+            width: video.width,
+            height: video.height,
             created_at: video.created_at,
             steps,
             questions,
@@ -297,6 +302,8 @@ mod tests {
             error: None,
             duration,
             created_at: 0,
+            width: None,
+            height: None,
         }
     }
 

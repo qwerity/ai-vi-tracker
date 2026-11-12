@@ -108,6 +108,7 @@
   .usage summary .name::before { content: "▸ "; color: var(--muted); }
   .usage details[open] summary .name::before { content: "▾ "; }
   .usage summary small { display: block; color: var(--muted); font-size: 11px; }
+  .usage summary .name small { display: inline; margin-left: 10px; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
   .usage .body { padding: 0 12px 12px; overflow-x: auto; }
   .usage table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
   .usage th { text-align: right; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
@@ -229,6 +230,7 @@ function seek(seconds, until) {
   player.currentTime = start;
   player.play().catch(() => {});
 }
+const size = (video) => (video.width && video.height ? `${video.width}×${video.height}` : "");
 function statusText(video) {
   if (video.status === "done") return video.stage || "Ready";
   if (video.status === "failed") return "Failed";
@@ -242,7 +244,7 @@ function renderVideos() {
     const button = el("button");
     button.type = "button";
     button.setAttribute("aria-current", String(video.id === state.current));
-    button.append(el("span", "name", video.name), el("span", `state ${video.status}`, statusText(video)));
+    button.append(el("span", "name", video.name), el("span", `state ${video.status}`, [size(video), statusText(video)].filter(Boolean).join(" · ")));
     button.addEventListener("click", () => select(video.id));
     const item = el("li");
     item.append(button);
@@ -606,8 +608,10 @@ function renderUsageVideo(video) {
     return node;
   };
   const measured = video.steps.length > 0;
+  const title = el("span", "name", video.name);
+  if (size(video)) title.append(el("small", "", size(video)));
   summary.append(
-    el("span", "name", video.name),
+    title,
     cell(video.duration ? span(video.duration) : "–", "video length"),
     cell(measured ? span(video.processing.seconds) : "–", "processing time"),
     cell(measured ? cost(video.processing) : "–", "processing cost"),

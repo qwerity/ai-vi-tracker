@@ -249,7 +249,12 @@ pub async fn process_video(
 /// Returns [`PipelineError::Store`] if the video is unknown or the write fails.
 pub fn store_processed(store: &Store, video_id: &str, processed: &Processed) -> Result<(), PipelineError> {
     let started = Instant::now();
-    let timeline = Timeline { shots: &processed.shots, events: &processed.events, rows: &processed.rows };
+    let timeline = Timeline {
+        size: (processed.info.width, processed.info.height),
+        shots: &processed.shots,
+        events: &processed.events,
+        rows: &processed.rows,
+    };
     store.save_timeline(video_id, processed.info.duration, &timeline)?;
     let mut steps = processed.steps.clone();
     steps.push(step(STEP_SAVE, "sqlite", started, Usage::default()));
