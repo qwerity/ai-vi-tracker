@@ -142,8 +142,10 @@ pub fn workflow(state: &AppState) -> Vec<WorkflowStep> {
             state.describe.model(),
             format!(
                 "One model call per event, with one full-size frame per second. Up to {} calls run \
-                 at the same time. This is the only paid step of processing.",
-                config.concurrency
+                 at the same time. This is the only paid step of processing. A video can instead be \
+                 described from clips by {} (chosen when adding it).",
+                config.concurrency,
+                state.describe_video.model()
             ),
         ),
         local(

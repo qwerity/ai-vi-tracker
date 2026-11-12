@@ -29,6 +29,8 @@ pub struct AppState {
     pub data_dir: PathBuf,
     /// Model client used to describe events.
     pub describe: Arc<ChatClient>,
+    /// Model client used to describe events from video clips; it must accept video.
+    pub describe_video: Arc<ChatClient>,
     /// Model client used to answer questions; replaced when another model is chosen in the UI.
     ask: Arc<RwLock<Arc<ChatClient>>>,
     pub config: Arc<PipelineConfig>,
@@ -54,6 +56,7 @@ impl AppState {
         Self {
             store,
             data_dir,
+            describe_video: Arc::clone(&describe),
             describe,
             ask: Arc::new(RwLock::new(ask)),
             config,
@@ -66,6 +69,13 @@ impl AppState {
 }
 
 impl AppState {
+    /// Uses `client` for uploads described from video clips.
+    #[must_use]
+    pub fn with_video_describer(mut self, client: Arc<ChatClient>) -> Self {
+        self.describe_video = client;
+        self
+    }
+
     /// Makes these decision models available for finding moments.
     #[must_use]
     pub fn with_finders(mut self, finders: Vec<DecisionClient>) -> Self {

@@ -11,7 +11,7 @@ use clap::{Args, Parser, Subcommand};
 use vit_ask::{answer_question, gather_context};
 use vit_find::{DecisionClient, find_moments};
 use vit_llm::{ChatClient, ChatOptions};
-use vit_pipeline::{PipelineConfig, new_video_id, process_video, store_processed, video_dir};
+use vit_pipeline::{DescribeMode, PipelineConfig, new_video_id, process_video, store_processed, video_dir};
 use vit_score::{Score, load_facts, load_timeline, score};
 use vit_server::AppState;
 use vit_store::{Status, Store, UsageEntry, UsageKind};
@@ -36,6 +36,19 @@ struct Common {
     /// Model that describes events.
     #[arg(long, global = true, default_value = "anthropic/claude-haiku-5.5")]
     describe_model: String,
+    /// What the describing model is shown: frames of each event, a clip of each event, or
+    /// clips of the whole video with no detector step.
+    #[arg(long, global = true, default_value = "frames", value_parser = parse_mode)]
+    describe_mode: DescribeMode,
+    /// Model that describes events from video clips (the two clip modes); it must accept video.
+    #[arg(long, global = true, default_value = "meta/muse-ember")]
+    video_model: String,
+    /// Frames per second kept in clips sent to the video model.
+    #[arg(long, global = true, default_value_t = 5)]
+    clip_fps: u32,
+    /// Clips wider than this many pixels are downscaled.
+    #[arg(long, global = true, default_value_t = 1920)]
+    clip_width: u32,
     /// Model that answers questions.
     #[arg(long, global = true, default_value = "anthropic/claude-haiku-5.5")]
     ask_model: String,
@@ -188,11 +201,24 @@ fn open_store(common: &Common) -> anyhow::Result<Store> {
     Store::open(&path).with_context(|| format!("could not open the database at {}", path.display()))
 }
 
+fn parse_mode(text: &str) -> Result<DescribeMode, String> {
+    DescribeMode::parse(text).ok_or_else(|| "expected frames, event-clips or whole-video".to_owned())
+}
+
 fn pipeline_config(common: &Common) -> anyhow::Result<Arc<PipelineConfig>> {
     if !common.detector.is_file() {
         bail!("detector model {} not found; export it first (see README)", common.detector.display());
     }
-    Ok(Arc::new(PipelineConfig::new(common.detector.clone())))
+    let mut config = PipelineConfig::new(common.detector.clone());
+    config.mode = common.describe_mode;
+    config.clip.fps = common.clip_fps;
+    config.clip.max_width = common.clip_width;
+    Ok(Arc::new(config))
+}
+
+/// The model that describes events in the chosen mode: the video model for the clip modes.
+fn describe_model(common: &Common) -> &str {
+    if common.describe_mode.uses_clips() { &common.video_model } else { &common.describe_model }
 }
 
 async fn serve(common: &Common, address: SocketAddr) -> anyhow::Result<()> {
@@ -204,7 +230,8 @@ async fn serve(common: &Common, address: SocketAddr) -> anyhow::Result<()> {
         client(&common.ask_model, &key)?,
         pipeline_config(common)?,
     )
-    .with_finders(finders(common)?);
+    .with_finders(finders(common)?)
+    .with_video_describer(client(&common.video_model, &key)?);
     println!("Open http://{address} in your browser");
     vit_server::serve(state, address).await.with_context(|| format!("the server on {address} stopped"))
 }
@@ -212,7 +239,7 @@ async fn serve(common: &Common, address: SocketAddr) -> anyhow::Result<()> {
 async fn process(common: &Common, video: &Path, export: Option<&Path>) -> anyhow::Result<()> {
     let key = api_key(common)?;
     let store = open_store(common)?;
-    let describe = client(&common.describe_model, &key)?;
+    let describe = client(describe_model(common), &key)?;
     let video = video.canonicalize().with_context(|| format!("video {} not found", video.display()))?;
     let name = video.file_name().and_then(|n| n.to_str()).unwrap_or("video").to_owned();
     let id = new_video_id(0);
@@ -353,7 +380,7 @@ async fn bench(common: &Common, video: &Path, reference: &Reference, runs: u32) 
     let (mut found, mut seconds, mut dollars) = (Vec::new(), 0.0, 0.0);
     for run in 1..=runs.max(1) {
         // A fresh client per run, so its usage is this run's alone.
-        let describe = client(&common.describe_model, &key)?;
+        let describe = client(describe_model(common), &key)?;
         let started = std::time::Instant::now();
         let processed = process_video(&video, &work_dir, describe.clone(), pipeline_config(common)?, |_| {})
             .await
@@ -384,10 +411,11 @@ async fn bench(common: &Common, video: &Path, reference: &Reference, runs: u32) 
     let (low, high) =
         found.iter().fold((f64::MAX, f64::MIN), |(low, high), value| (low.min(*value), high.max(*value)));
     println!(
-        "{} runs of {} with {}: facts average {:.1}% (lowest {low:.1}%, highest {high:.1}%), {:.1}s and ${:.4} per run",
+        "{} runs of {} with {} ({}): facts average {:.1}% (lowest {low:.1}%, highest {high:.1}%), {:.1}s and ${:.4} per run",
         runs.max(1),
         video.file_name().and_then(|name| name.to_str()).unwrap_or("video"),
-        common.describe_model,
+        describe_model(common),
+        common.describe_mode.as_str(),
         found.iter().sum::<f64>() / count,
         seconds / count,
         dollars / count

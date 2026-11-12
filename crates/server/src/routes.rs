@@ -90,7 +90,15 @@ async fn upload_video(
 ) -> Result<Json<Video>, ApiError> {
     let bad_request =
         |error: axum::extract::multipart::MultipartError| ApiError::BadRequest(error.to_string());
+    let mut mode = state.config.mode;
     while let Some(field) = multipart.next_field().await.map_err(bad_request)? {
+        // The mode field, if sent, comes before the file.
+        if field.name() == Some("mode") {
+            let text = field.text().await.map_err(bad_request)?;
+            mode = vit_pipeline::DescribeMode::parse(&text)
+                .ok_or_else(|| ApiError::BadRequest(format!("unknown describe mode: {text}")))?;
+            continue;
+        }
         if field.name() != Some("file") {
             continue;
         }
@@ -116,7 +124,7 @@ async fn upload_video(
             store.video(&video_id)
         })
         .await?;
-        process_in_background(state, id, target);
+        process_in_background(state, id, target, mode);
         return Ok(Json(video));
     }
     Err(ApiError::BadRequest("no file field in the upload".to_owned()))

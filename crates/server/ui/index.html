@@ -38,6 +38,8 @@
   .drop { display: block; border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 18px 12px; text-align: center; color: var(--muted); background: var(--panel); }
   .drop.over, .drop:hover { border-color: var(--accent); color: var(--ink); }
   .drop input { display: none; }
+  .mode { display: block; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .mode select { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
   .videos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .videos button { width: 100%; text-align: left; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: var(--radius); padding: 9px 11px; }
   .videos button[aria-current="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
@@ -171,6 +173,13 @@
 <div class="layout" id="view-videos">
   <aside>
     <label class="drop" id="drop">Choose a video or drop it here<input type="file" id="file" accept="video/*,.mkv,.ts"></label>
+    <label class="mode" for="mode">Describe from
+      <select id="mode">
+        <option value="frames">Frames of each event (default)</option>
+        <option value="event-clips">Video clips of each event</option>
+        <option value="whole-video">The whole video, no detector</option>
+      </select>
+    </label>
     <div id="upload-state" class="state" role="status"></div>
     <h2>Videos</h2>
     <ul class="videos" id="videos"></ul>
@@ -373,6 +382,8 @@ async function upload(file) {
   const status = $("upload-state");
   status.textContent = `Uploading ${file.name}…`;
   const form = new FormData();
+  // The server reads fields in order, so the mode goes before the file.
+  form.append("mode", $("mode").value);
   form.append("file", file);
   try {
     const video = await api("/api/videos", { method: "POST", body: form });

@@ -24,6 +24,25 @@ entry's environment_change say what in the setting changed in that second (an ob
 the camera moving, lighting) or leave it empty. Read each frame's burned-in \
 timestamp exactly and in full as shown (date, time and weekday), and the camera label. Reply with a single JSON object matching the schema.";
 
+/// Instructions for an event shown as a video clip instead of frames.
+pub const CLIP_PROMPT: &str = "You describe CCTV footage for a searchable timeline. You receive a short \
+video clip of an event. The message says which seconds of the full recording the clip covers; clip time \
+0:00 is the first of them. Write one entry for every one of those seconds, numbered by second of the full \
+recording. Every entry must stand on its own: restate who is present, \
+what each person is doing, and everything they carry, hold, push, pull or ride (in actors, actions and \
+objects), even when nothing changed since the previous second. Name objects specifically (for example \
+mattress, wheelie bin, shopping trolley, bag, branches) rather than as generic items. Report only what is \
+visible. Describe people by clothing and appearance; never guess identity. The message may say the camera \
+moved in a second; then mention the camera movement in that entry's environment_change. Describe the \
+environment once: where we are, the background and the fixed objects. Compare the start and the end of \
+the clip carefully: list in left_behind every object that is in the scene at the end but was not there at \
+the start (bags, waste, furniture, anything put down or uncovered), and in removed everything that was \
+there at the start and is gone at the end, each with the second in which that change first shows. In each \
+entry's environment_change say what in the setting changed in that second (an object left or uncovered, \
+the camera moving, lighting) or leave it empty. Read the burned-in timestamp of each second exactly and \
+in full as shown (date, time and weekday), and the camera label. Reply with a single JSON object \
+matching the schema.";
+
 /// What happens in one second of an event.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EventSecond {
@@ -151,6 +170,57 @@ async fn event_messages(
     ]))
 }
 
+/// Says which seconds of the recording a clip covers and in which of them the camera moved.
+fn clip_note(units: &[SecondUnit], event: &Event, camera_moved: &[bool]) -> String {
+    let second = |index: Option<&usize>| index.and_then(|i| units.get(*i)).map_or(0, |unit| unit.second);
+    let moved: Vec<String> = event
+        .units
+        .iter()
+        .filter(|index| camera_moved.get(**index).copied().unwrap_or(false))
+        .filter_map(|index| units.get(*index))
+        .map(|unit| unit.second.to_string())
+        .collect();
+    let mut note = format!(
+        "This clip covers seconds {} to {} of the recording.",
+        second(event.units.first()),
+        second(event.units.last())
+    );
+    if !moved.is_empty() {
+        note.push_str(&format!(" The camera moved in seconds {}.", moved.join(", ")));
+    }
+    note
+}
+
+/// Asks a model that accepts video to describe one event from a clip of it.
+///
+/// `clip` is an MP4 covering exactly the event's seconds, for example from `vit_video::cut_clip`.
+///
+/// # Errors
+/// Returns an [`LlmError`] if the clip cannot be read or the call fails.
+pub async fn describe_event_clip(
+    client: &ChatClient,
+    units: &[SecondUnit],
+    event: &Event,
+    camera_moved: &[bool],
+    clip: &std::path::Path,
+) -> Result<EventDescription, LlmError> {
+    let bytes = tokio::fs::read(clip)
+        .await
+        .map_err(|source| LlmError::Frame { path: clip.display().to_string(), source })?;
+    let mut url = String::with_capacity(22 + bytes.len().div_ceil(3) * 4);
+    url.push_str("data:video/mp4;base64,");
+    STANDARD.encode_string(&bytes, &mut url);
+    let messages = json!([
+        {"role": "system", "content": CLIP_PROMPT},
+        {"role": "user", "content": [
+            {"type": "text", "text": clip_note(units, event, camera_moved)},
+            {"type": "video_url", "video_url": {"url": url}},
+        ]},
+    ]);
+    let label = format!("event {} (clip)", event.index);
+    client.complete_json(messages, "event_description", event_schema(), &label).await
+}
+
 /// Asks the model to describe one event.
 ///
 /// `camera_moved` is parallel to `units`; seconds marked there are labelled
@@ -172,6 +242,19 @@ pub async fn describe_event(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clip_note_names_the_covered_seconds_and_camera_movement() {
+        let shot = vit_core::Shot { index: 0, start: 0.0, end: 9.0 };
+        let units: Vec<SecondUnit> =
+            (0..9).map(|second| SecondUnit { second, shot, frames: Vec::new() }).collect();
+        let event = Event { index: 0, shot: 0, units: vec![3, 4, 5], frames: Vec::new() };
+        let mut moved = vec![false; 9];
+        assert_eq!(clip_note(&units, &event, &moved), "This clip covers seconds 3 to 5 of the recording.");
+        moved[4] = true;
+        assert!(clip_note(&units, &event, &moved).ends_with("The camera moved in seconds 4."));
+        assert!(CLIP_PROMPT.contains("video clip") && !EVENT_PROMPT.contains("video clip"));
+    }
 
     #[test]
     fn schema_requires_every_field_and_forbids_extras() {

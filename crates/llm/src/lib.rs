@@ -6,7 +6,10 @@ mod event;
 mod expand;
 
 pub use client::{ChatClient, ChatOptions, OPENROUTER_URL, Usage, extract_json};
-pub use event::{EVENT_PROMPT, EventDescription, EventSecond, SceneChange, describe_event, event_schema};
+pub use event::{
+    CLIP_PROMPT, EVENT_PROMPT, EventDescription, EventSecond, SceneChange, describe_event,
+    describe_event_clip, event_schema,
+};
 pub use expand::{CAMERA_NOTE, CUT_NOTE, DescribedEvent, expand_records, shift_timestamp};
 
 /// Errors from a model call.

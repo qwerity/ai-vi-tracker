@@ -9,10 +9,12 @@ use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 use vit_core::{SecondUnit, Shot};
 use vit_detect::{DetectError, YoloDetector, YoloOptions};
-use vit_events::{Event, EventOptions, build_events, gate_units};
-use vit_llm::{ChatClient, DescribedEvent, LlmError, Usage, describe_event, expand_records};
+use vit_events::{Event, EventOptions, UnitActivity, build_events, gate_units};
+use vit_llm::{
+    ChatClient, DescribedEvent, LlmError, Usage, describe_event, describe_event_clip, expand_records,
+};
 use vit_store::{Store, StoreError, StoredEvent, Timeline, TimelineRow, UsageEntry, UsageKind};
-use vit_video::{PrepareOptions, VideoError, VideoInfo, prepare_units, unit_motion};
+use vit_video::{ClipOptions, PrepareOptions, VideoError, VideoInfo, cut_clip, prepare_units, unit_motion};
 
 /// Errors from processing a video.
 #[derive(Debug, thiserror::Error)]
@@ -29,6 +31,42 @@ pub enum PipelineError {
     Task(#[from] tokio::task::JoinError),
 }
 
+/// What the describing model is shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DescribeMode {
+    /// One full-size frame per second of each detected event. Works with any vision model.
+    #[default]
+    Frames,
+    /// A short video clip of each detected event. Needs a model that accepts video.
+    EventClips,
+    /// Clips of the whole video, with no detector step: every second is described.
+    WholeVideo,
+}
+
+impl DescribeMode {
+    /// Name used on the command line and in the API.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Frames => "frames",
+            Self::EventClips => "event-clips",
+            Self::WholeVideo => "whole-video",
+        }
+    }
+
+    /// Parses [`DescribeMode::as_str`] names.
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        [Self::Frames, Self::EventClips, Self::WholeVideo].into_iter().find(|mode| mode.as_str() == text)
+    }
+
+    /// True if the model is sent video clips instead of frames.
+    #[must_use]
+    pub fn uses_clips(self) -> bool {
+        self != Self::Frames
+    }
+}
+
 /// Settings for [`process_video`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct PipelineConfig {
@@ -39,6 +77,9 @@ pub struct PipelineConfig {
     pub events: EventOptions,
     /// Events described at the same time.
     pub concurrency: usize,
+    pub mode: DescribeMode,
+    /// How clips are encoded in the clip modes.
+    pub clip: ClipOptions,
 }
 
 impl PipelineConfig {
@@ -51,6 +92,8 @@ impl PipelineConfig {
             detector: YoloOptions::default(),
             events: EventOptions::default(),
             concurrency: 4,
+            mode: DescribeMode::default(),
+            clip: ClipOptions::default(),
         }
     }
 }
@@ -140,36 +183,71 @@ fn stored_events(units: &[SecondUnit], described: &[DescribedEvent]) -> Vec<Stor
 ///
 /// A unit is kept if the detector sees activity in it or the thumbnails show
 /// something large moving, which catches vehicles the detector is unsure of.
+/// In whole-video mode the detector is not loaded and every unit is kept.
 /// Also returns, per unit, whether the camera moved.
 fn gate(config: &PipelineConfig, units: &[SecondUnit]) -> Result<(Vec<Event>, Vec<bool>), PipelineError> {
     let motion = unit_motion(units)?;
-    let mut detector = YoloDetector::load(&config.detector_model, config.detector)?;
-    let mut verdicts = gate_units(units, &mut detector)?;
-    for verdict in &mut verdicts {
-        verdict.active |= motion.get(verdict.unit).is_some_and(|unit| unit.large_motion);
-    }
+    let verdicts = if config.mode == DescribeMode::WholeVideo {
+        units
+            .iter()
+            .enumerate()
+            .filter_map(|(unit, item)| {
+                let frame = item.frames.get(item.frames.len() / 2)?.clone();
+                Some(UnitActivity { unit, active: true, frame })
+            })
+            .collect()
+    } else {
+        let mut detector = YoloDetector::load(&config.detector_model, config.detector)?;
+        let mut verdicts = gate_units(units, &mut detector)?;
+        for verdict in &mut verdicts {
+            verdict.active |= motion.get(verdict.unit).is_some_and(|unit| unit.large_motion);
+        }
+        verdicts
+    };
     let events = build_events(units, &verdicts, config.events);
     Ok((events, motion.iter().map(|unit| unit.camera_moved).collect()))
 }
 
+/// Everything a describing task needs; shared by all events of one video.
+struct DescribeJob {
+    client: Arc<ChatClient>,
+    units: Arc<Vec<SecondUnit>>,
+    camera_moved: Arc<Vec<bool>>,
+    /// Source video and the folder for clips, in the clip modes.
+    clips: Option<(PathBuf, PathBuf, ClipOptions)>,
+}
+
+impl DescribeJob {
+    async fn describe(&self, event: &Event) -> Result<vit_llm::EventDescription, PipelineError> {
+        let Some((video, folder, options)) = &self.clips else {
+            return Ok(describe_event(&self.client, &self.units, event, &self.camera_moved).await?);
+        };
+        let span = |index: Option<&usize>| index.and_then(|i| self.units.get(*i));
+        let start = span(event.units.first()).map_or(0.0, SecondUnit::t_start);
+        let end = span(event.units.last()).map_or(start, SecondUnit::t_end);
+        let clip = folder.join(format!("e_{:04}.mp4", event.index));
+        let (source, target, options) = (video.clone(), clip.clone(), *options);
+        tokio::task::spawn_blocking(move || cut_clip(&source, start, end - start, &target, options))
+            .await??;
+        Ok(describe_event_clip(&self.client, &self.units, event, &self.camera_moved, &clip).await?)
+    }
+}
+
 async fn describe_all(
-    client: &Arc<ChatClient>,
-    units: &Arc<Vec<SecondUnit>>,
-    camera_moved: &Arc<Vec<bool>>,
+    job: DescribeJob,
     events: Vec<Event>,
     concurrency: usize,
 ) -> Result<Vec<DescribedEvent>, PipelineError> {
-    let limit = Arc::new(Semaphore::new(concurrency.max(1)));
+    let (job, limit) = (Arc::new(job), Arc::new(Semaphore::new(concurrency.max(1))));
     let mut tasks = JoinSet::new();
     for event in events {
-        let (client, units, limit) = (Arc::clone(client), Arc::clone(units), Arc::clone(&limit));
-        let camera_moved = Arc::clone(camera_moved);
+        let (job, limit) = (Arc::clone(&job), Arc::clone(&limit));
         tasks.spawn(async move {
             // The semaphore is never closed, so acquiring can only fail if that invariant breaks;
             // in that case the event is described without a concurrency limit.
             let _permit = limit.acquire_owned().await.ok();
-            let description = describe_event(&client, &units, &event, &camera_moved).await?;
-            Ok::<_, LlmError>(DescribedEvent { event, description })
+            let description = job.describe(&event).await?;
+            Ok::<_, PipelineError>(DescribedEvent { event, description })
         });
     }
     let mut described = Vec::with_capacity(tasks.len());
@@ -213,11 +291,25 @@ pub async fn process_video(
     let (events, camera_moved) =
         tokio::task::spawn_blocking(move || gate(&gate_config, &gate_units_list)).await??;
     let camera_moved = Arc::new(camera_moved);
-    steps.push(step(STEP_DETECT, &detector_name, started, Usage::default()));
+    let gate_tool = if config.mode == DescribeMode::WholeVideo { "not used" } else { &detector_name };
+    steps.push(step(STEP_DETECT, gate_tool, started, Usage::default()));
 
     progress(&format!("Describing {} events", events.len()));
     let (started, before) = (Instant::now(), client.usage());
-    let described = describe_all(&client, &units, &camera_moved, events, config.concurrency).await?;
+    let clips = if config.mode.uses_clips() {
+        let folder = work_dir.join("clips");
+        std::fs::create_dir_all(&folder).map_err(|source| VideoError::Io { path: folder.clone(), source })?;
+        Some((video.to_owned(), folder, config.clip))
+    } else {
+        None
+    };
+    let job = DescribeJob {
+        client: Arc::clone(&client),
+        units: Arc::clone(&units),
+        camera_moved: Arc::clone(&camera_moved),
+        clips,
+    };
+    let described = describe_all(job, events, config.concurrency).await?;
     steps.push(step(STEP_DESCRIBE, client.model(), started, client.usage().since(before)));
 
     progress(STEP_TIMELINE);

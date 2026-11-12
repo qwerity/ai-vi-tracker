@@ -3,6 +3,7 @@
 //! All decoding is delegated to the `ffmpeg` and `ffprobe` binaries, which
 //! must be on `PATH`.
 
+mod clip;
 mod frames;
 mod motion;
 mod probe;
@@ -11,6 +12,7 @@ mod shots;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+pub use clip::{ClipOptions, cut_clip};
 pub use frames::{extract_frames, group_by_second};
 pub use motion::{THUMB_SIZE, Thumb, UnitMotion, camera_shift, largest_moving_blob, thumb_path, unit_motion};
 pub use probe::{VideoInfo, probe};

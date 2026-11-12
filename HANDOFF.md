@@ -25,6 +25,11 @@ How a video is processed:
 4. **Building and saving the timeline** (local, SQLite with full-text search): one record
    per second; idle seconds are filled in for free.
 
+Step 3 has two alternatives, chosen per video (`--describe-mode`, or the "Describe from" menu):
+a short video clip of each event instead of frames, or the whole video as consecutive clips
+with no detector step. Both use a model that accepts video (Muse Ember by default). Frames
+is the default; see "Frames or video clips?" on the Investigations page for the comparison.
+
 Questions about a processed video have two modes: **Ask** gives a written answer with time
 ranges (the model is chosen on the Workflow & usage page); **Find** uses a decision model
 (Clef-omni or Sage2) to list the matching events in under a second, without text.
@@ -32,9 +37,9 @@ ranges (the model is chosen on the Workflow & usage page); **Find** uses a decis
 ## Where the results are
 
 - **Investigations page** (`/#investigations`): what was tested and why each option was
-  chosen. Twelve entries: describer model, frame size, whole video against frames, taggers,
-  local detector, naming objects locally, the activity gate, per-second against per-event
-  calls, cut detection, accuracy of the finished pipeline, the model that answers questions,
+  chosen. Fourteen entries: describer model, frame size, whole video against frames, taggers,
+  local detector, naming objects locally, SAM 3.1, the activity gate, per-second against
+  per-event calls, frames against video clips, cut detection, accuracy of the finished pipeline, the model that answers questions,
   and decision models for questions. The text is `crates/store/investigations.json`; it is
   copied into the database each time it is opened. To add or correct one, edit the file and
   rebuild.
@@ -118,8 +123,10 @@ file already exists.
 - Automated tests for the HTTP handlers and for the detector on real frames.
 - Long, mostly idle footage has not been measured, so the saving from the gate on a normal
   camera is unknown.
-- Not tested: SAM 3.1 (gated weights), Moondream (blocked), Jev itself (waitlist), Gemini's
-  direct video API.
+- Not tested: Moondream (blocked), Jev itself (waitlist), Gemini's direct video API, SAM 3.1's
+  video tracking mode (single frames were tested).
+- The clip modes were run once each on the street video; three runs each are needed before
+  changing the default mode.
 - Larger refactors set aside during the cleanup reviews: the whole activity verdict in
   `vit-events`; typed per-second facts instead of notes in `environment_change`; gate and
   motion thresholds as options; moving `expand.rs` out of `vit-llm`; one detector session

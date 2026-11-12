@@ -44,6 +44,20 @@ vi-tracker bench VIDEO --fixture 1 [--runs 3]         # process N times: facts, 
 Options for every command: `--data-dir` (default `data`), `--detector`, `--describe-model`
 and `--ask-model` (default `anthropic/claude-haiku-5.5`), `--api-key-name`, `--env-file`.
 
+## What the describing model is shown
+
+`--describe-mode` (or the "Describe from" menu when adding a video in the UI):
+
+| Mode | What happens | Model |
+|---|---|---|
+| `frames` (default) | The detector picks the active seconds; each event is sent as one full-size frame per second | `--describe-model`, any vision model |
+| `event-clips` | Same detector step; each event is sent as a short video clip | `--video-model` (default `meta/muse-ember`), must accept video |
+| `whole-video` | No detector: the whole video is sent as consecutive clips of up to 20 seconds | `--video-model` |
+
+Clips are re-encoded before sending (`--clip-fps`, default 5; `--clip-width`, default 1920), which
+makes a camera file about seven times smaller at the same picture size. A request cannot carry
+a long recording in one piece, which is why the whole-video mode sends clips.
+
 ## Detector model
 
 `models/yolo26s.onnx` is exported once from the Ultralytics weights with a fixed 1920x1088 input.
