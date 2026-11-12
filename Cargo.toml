@@ -17,6 +17,7 @@ vit-llm = { path = "crates/llm" }
 vit-store = { path = "crates/store" }
 vit-ask = { path = "crates/ask" }
 vit-find = { path = "crates/find" }
+vit-score = { path = "crates/score" }
 vit-pipeline = { path = "crates/pipeline" }
 vit-server = { path = "crates/server" }
 
@@ -27,6 +28,7 @@ chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 clap = { version = "4.6.7", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "env"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg"] }
 ort = { version = "2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-rustls", "ndarray", "coreml"] }
+regex = { version = "1.13.1", default-features = false, features = ["std", "perf", "unicode-case", "unicode-perl"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
 rusqlite = { version = "0.42.0", default-features = false, features = ["bundled"] }
 serde = { version = "1.0.229", default-features = false, features = ["std", "derive"] }

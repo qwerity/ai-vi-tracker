@@ -12,6 +12,7 @@ use vit_ask::{answer_question, gather_context};
 use vit_find::{DecisionClient, find_moments};
 use vit_llm::{ChatClient, ChatOptions};
 use vit_pipeline::{PipelineConfig, new_video_id, process_video, store_processed, video_dir};
+use vit_score::{Score, load_facts, load_timeline, score};
 use vit_server::AppState;
 use vit_store::{Status, Store, UsageEntry, UsageKind};
 
@@ -46,6 +47,40 @@ struct Common {
     env_file: PathBuf,
 }
 
+/// Where the ground truth and the fact list are.
+#[derive(Args)]
+struct Reference {
+    /// Test video number: uses `<fixtures>/<N>_ground_truth.jsonl` and `<fixtures>/<N>_facts.json`.
+    #[arg(long, conflicts_with_all = ["truth", "facts"], required_unless_present_all = ["truth", "facts"])]
+    fixture: Option<String>,
+    /// Folder holding the numbered ground truths and fact lists.
+    #[arg(long, default_value = "tests/fixtures")]
+    fixtures: PathBuf,
+    /// Ground-truth timeline, one JSON record per line.
+    #[arg(long, requires = "facts")]
+    truth: Option<PathBuf>,
+    /// Fact list, a JSON array.
+    #[arg(long, requires = "truth")]
+    facts: Option<PathBuf>,
+}
+
+impl Reference {
+    fn load(&self) -> anyhow::Result<(Vec<vit_core::SecondRecord>, Vec<vit_score::Fact>)> {
+        let (truth, facts) = match (&self.fixture, &self.truth, &self.facts) {
+            (Some(number), _, _) => (
+                self.fixtures.join(format!("{number}_ground_truth.jsonl")),
+                self.fixtures.join(format!("{number}_facts.json")),
+            ),
+            (None, Some(truth), Some(facts)) => (truth.clone(), facts.clone()),
+            _ => bail!("give --fixture N, or both --truth and --facts"),
+        };
+        Ok((
+            load_timeline(&truth).context("could not load the ground truth")?,
+            load_facts(&facts).context("could not load the fact list")?,
+        ))
+    }
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// Start the web UI.
@@ -62,6 +97,23 @@ enum Command {
     },
     /// Ask a question about a processed video.
     Ask { video_id: String, question: String },
+    /// Score exported timelines against a ground truth and fact list.
+    Score {
+        #[command(flatten)]
+        reference: Reference,
+        /// Timelines written by `process --export`.
+        #[arg(required = true)]
+        timelines: Vec<PathBuf>,
+    },
+    /// Process a video several times without storing it, and report facts found, time and cost per run.
+    Bench {
+        video: PathBuf,
+        #[command(flatten)]
+        reference: Reference,
+        /// How many times to process the video.
+        #[arg(long, default_value_t = 3)]
+        runs: u32,
+    },
     /// List the events that answer a question, using a fast decision model instead of a written answer.
     Find {
         video_id: String,
@@ -260,6 +312,90 @@ async fn ask(common: &Common, video_id: &str, question: &str) -> anyhow::Result<
     store.record_usage(video_id, &[entry]).context("could not record the question's usage")
 }
 
+/// One line: facts found, field accuracy, what the gate did, and the facts not fully found.
+fn score_line(result: &Score) -> String {
+    let fields: Vec<String> = result
+        .field_accuracy
+        .iter()
+        .map(|(name, accuracy)| format!("{name} {:.0}%", accuracy * 100.0))
+        .collect();
+    let gate = match result.active {
+        Some((active, missed)) => format!("{missed} of {active} active seconds missed"),
+        None => "ground truth has no idle seconds".to_owned(),
+    };
+    let weak: Vec<String> =
+        result.weak_facts().iter().map(|(name, recall)| format!("{name} {recall:.2}")).collect();
+    format!(
+        "facts {:.1}% | {} | described {} of {} seconds, {gate} | not fully found: {}",
+        result.facts_found() * 100.0,
+        fields.join(", "),
+        result.described,
+        result.seconds,
+        if weak.is_empty() { "nothing".to_owned() } else { weak.join("; ") }
+    )
+}
+
+fn score_timelines(reference: &Reference, timelines: &[PathBuf]) -> anyhow::Result<()> {
+    let (truth, facts) = reference.load()?;
+    for path in timelines {
+        let predicted = load_timeline(path).with_context(|| format!("could not load {}", path.display()))?;
+        let result = score(&truth, &predicted, &facts).context("could not score the timeline")?;
+        println!("{}: {}", path.display(), score_line(&result));
+    }
+    Ok(())
+}
+
+async fn bench(common: &Common, video: &Path, reference: &Reference, runs: u32) -> anyhow::Result<()> {
+    let (truth, facts) = reference.load()?;
+    let key = api_key(common)?;
+    let video = video.canonicalize().with_context(|| format!("video {} not found", video.display()))?;
+    let work_dir = common.data_dir.join("bench");
+    let (mut found, mut seconds, mut dollars) = (Vec::new(), 0.0, 0.0);
+    for run in 1..=runs.max(1) {
+        // A fresh client per run, so its usage is this run's alone.
+        let describe = client(&common.describe_model, &key)?;
+        let started = std::time::Instant::now();
+        let processed = process_video(&video, &work_dir, describe.clone(), pipeline_config(common)?, |_| {})
+            .await
+            .with_context(|| format!("run {run} failed"))?;
+        let elapsed = started.elapsed().as_secs_f64();
+        let records: Vec<_> = processed.rows.iter().map(|row| row.record.clone()).collect();
+        let result = score(&truth, &records, &facts).context("could not score the run")?;
+        let usage = describe.usage();
+        let steps: Vec<String> = processed
+            .steps
+            .iter()
+            .filter(|step| step.seconds >= 0.05)
+            .map(|step| format!("{} {:.1}s", step.step.to_lowercase(), step.seconds))
+            .collect();
+        println!(
+            "run {run}: {} | {} events, {} calls, {elapsed:.1}s ({}), ${:.4}",
+            score_line(&result),
+            processed.events.len(),
+            usage.calls,
+            steps.join(", "),
+            micros_to_dollars(usage.cost_micros)
+        );
+        found.push(result.facts_found() * 100.0);
+        seconds += elapsed;
+        dollars += micros_to_dollars(usage.cost_micros);
+    }
+    let count = f64::from(runs.max(1));
+    let (low, high) =
+        found.iter().fold((f64::MAX, f64::MIN), |(low, high), value| (low.min(*value), high.max(*value)));
+    println!(
+        "{} runs of {} with {}: facts average {:.1}% (lowest {low:.1}%, highest {high:.1}%), {:.1}s and ${:.4} per run",
+        runs.max(1),
+        video.file_name().and_then(|name| name.to_str()).unwrap_or("video"),
+        common.describe_model,
+        found.iter().sum::<f64>() / count,
+        seconds / count,
+        dollars / count
+    );
+    // The sampled frames are only needed while a run is in progress.
+    std::fs::remove_dir_all(&work_dir).with_context(|| format!("could not remove {}", work_dir.display()))
+}
+
 async fn find(common: &Common, video_id: &str, question: &str, finder: Option<&str>) -> anyhow::Result<()> {
     let store = open_store(common)?;
     let available = finders(common)?;
@@ -308,6 +444,8 @@ async fn main() -> anyhow::Result<()> {
         Command::Serve { address } => serve(&cli.common, *address).await,
         Command::Process { video, export } => process(&cli.common, video, export.as_deref()).await,
         Command::Ask { video_id, question } => ask(&cli.common, video_id, question).await,
+        Command::Score { reference, timelines } => score_timelines(reference, timelines),
+        Command::Bench { video, reference, runs } => bench(&cli.common, video, reference, *runs).await,
         Command::Find { video_id, question, finder } => {
             find(&cli.common, video_id, question, finder.as_deref()).await
         }

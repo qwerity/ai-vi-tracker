@@ -1,6 +1,8 @@
 use std::path::Path;
+use std::sync::OnceLock;
 
 use image::imageops::FilterType;
+use ort::environment::Environment;
 use ort::session::Session;
 use ort::value::TensorRef;
 use vit_core::Frame;
@@ -9,6 +11,18 @@ use crate::decode::{COCO_CLASSES, Letterbox, decode_predictions};
 use crate::{DetectError, Detection, FrameDetector};
 
 const PAD_VALUE: f32 = 114.0 / 255.0;
+
+/// ONNX Runtime allows one environment per process, so it is created once and shared by every
+/// detector that is loaded afterwards (one per processed video).
+fn environment() -> Result<&'static Environment, String> {
+    static ENVIRONMENT: OnceLock<Result<Environment, String>> = OnceLock::new();
+    ENVIRONMENT
+        .get_or_init(|| {
+            ort::environment::init().with_name("vi-tracker").build().map_err(|error| error.to_string())
+        })
+        .as_ref()
+        .map_err(Clone::clone)
+}
 
 /// Settings for [`YoloDetector`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -47,10 +61,7 @@ impl YoloDetector {
         if !model.is_file() {
             return Err(load_error("file not found".to_owned()));
         }
-        let session = ort::environment::init()
-            .with_name("vi-tracker")
-            .build()
-            .and_then(|environment| Session::builder(&environment))
+        let session = Session::builder(environment().map_err(&load_error)?)
             .and_then(|builder| {
                 // CoreML uses the Apple GPU and neural engine; elsewhere, or if it cannot
                 // take the model, ONNX Runtime falls back to the CPU.
@@ -135,5 +146,23 @@ impl FrameDetector for YoloDetector {
             _ => return Err(DetectError::OutputShape(dims)),
         };
         Ok(detections)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every processed video loads its own detector, so loading must work repeatedly.
+    #[test]
+    fn the_detector_can_be_loaded_more_than_once_in_a_process() {
+        let model = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../models/yolo26s.onnx");
+        if !model.is_file() {
+            // The model is not in git; without it there is nothing to load.
+            return;
+        }
+        for _ in 0..2 {
+            assert!(YoloDetector::load(&model, YoloOptions::default()).is_ok());
+        }
     }
 }

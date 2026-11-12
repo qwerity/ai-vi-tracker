@@ -1,0 +1,17 @@
+[package]
+name = "vit-score"
+description = "Scores a timeline against a hand-written ground truth and fact list"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+vit-core.workspace = true
+
+[lints]
+workspace = true

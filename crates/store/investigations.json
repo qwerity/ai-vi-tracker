@@ -440,7 +440,7 @@
     "notes": [
       "Bigger YOLO models were not better.",
       "Licences were deliberately ignored for this comparison.",
-      "In the Rust program the detector takes about 90 ms per frame, slower than the 46 ms measured in Python."
+      "In the Rust program the detector takes about 90 ms per frame, slower than the 46 ms measured with PyTorch on the GPU during this comparison."
     ]
   },
   {
@@ -642,8 +642,8 @@
     "slug": "accuracy",
     "title": "How accurate is the finished pipeline?",
     "question": "With all of the above in place, how many of the expected facts does the Rust pipeline report?",
-    "tested": "Twelve full runs with Claude Haiku 5.5: eight on the fly-tipping video (21 facts) and four on the street video (44 facts).",
-    "decision": "Good enough to use: about 96% on the first video and 98% on the second, with no active second missed.",
+    "tested": "Fifteen full runs with Claude Haiku 5.5: eleven on the fly-tipping video (21 facts) and four on the street video (44 facts).",
+    "decision": "Good enough to use: about 95% on the first video and 98% on the second, with no active second missed.",
     "why": "The misses are wording, not structure: every run produced the same shots, events and seconds. What varies is whether the model mentions the night bag in every second and whether it reports the mattress as left behind.",
     "tables": [
       {
@@ -660,12 +660,12 @@
         "rows": [
           [
             "Fly-tipping, 49 s",
-            "8",
-            "87.3%, 91.3%, 95.2%, 95.7%, 97.6%, 98.8%, 99.6%, 100%",
-            "95.7%",
+            "11",
+            "87.3%, 90.5%, 91.3%, 92.9%, 95.2%, 95.7%, 97.6%, 98.8%, 99.6%, 100%, 100%",
+            "95.4%",
             "8",
             "about 50 s",
-            "$0.023"
+            "$0.022"
           ],
           [
             "Street camera, 467 s",
@@ -682,7 +682,8 @@
     "notes": [
       "Run-to-run spread on the first video is about 13 points, so a single run says little.",
       "This is not an independent measurement: both ground truths were written by the same model family from the same frames, and the fact lists were adjusted while reading model output.",
-      "The street video's ground truth is at segment level (who passes and when), and its timestamp score (76%) is not meaningful because the small burned-in date was not transcribed."
+      "The street video's ground truth is at segment level (who passes and when), and its timestamp score (76%) is not meaningful because the small burned-in date was not transcribed.",
+      "Reproduce with: vi-tracker bench VIDEO --fixture N --runs K."
     ]
   },
   {
