@@ -601,56 +601,6 @@
     ]
   },
   {
-    "slug": "rust",
-    "title": "Python or Rust?",
-    "question": "Does rewriting the pipeline in Rust keep the results and make it faster?",
-    "tested": "The Python event pipeline and the Rust port on the same video, at the time of the port, and the Rust pipeline as it is today.",
-    "decision": "Rust is the main program. Python stays for scoring and benchmarks.",
-    "why": "At the port it produced the same shots and events with the same quality in less than half the time, mainly because events are described at the same time instead of one after another. The later accuracy work was done in Rust only and raised it to about 96%.",
-    "tables": [
-      {
-        "caption": "Fly-tipping video. The middle column is the first Rust version, before the accuracy work; the last column is the current one.",
-        "columns": [
-          "Measure",
-          "Python",
-          "Rust, first port",
-          "Rust, today"
-        ],
-        "rows": [
-          [
-            "Events",
-            "4, covering 44 seconds",
-            "4, covering 44 seconds",
-            "8, covering 50 seconds"
-          ],
-          [
-            "Facts found",
-            "83% and 91% (2 runs)",
-            "86% (1 run)",
-            "87% to 100%, average 96% (8 runs)"
-          ],
-          [
-            "Timestamp / camera / lighting",
-            "98% / 91% / 100%",
-            "98% / 91% / 100%",
-            "98% / 91% / 100%"
-          ],
-          [
-            "Total time",
-            "about 100 s",
-            "43.5 s",
-            "about 53 s"
-          ]
-        ]
-      }
-    ],
-    "notes": [
-      "The 86% is not the current result. It was measured once, right after the port, with the old prompt and gate. See 'How accurate is the finished pipeline?' for the current runs.",
-      "Today's version makes 8 model calls instead of 4 because the lower cut threshold splits the panning clip into more shots, which is why it takes a little longer.",
-      "A lesson from the port: the order of fields in the answer format matters. When 'left behind' came before the per-second entries, the model returned it empty for every event."
-    ]
-  },
-  {
     "slug": "cut-detection",
     "title": "How are cuts between recordings found?",
     "question": "A video can contain several recordings one after another. Which setting finds the cuts without splitting one recording into pieces?",

@@ -1,250 +1,129 @@
 # ai-vi-tracker — handoff
 
-State as of 2026-11-12. This file covers the goal, the fixtures, the code and what is left to
-do. The test results and the reasons for each choice are no longer here: see "Investigations"
-below.
+State as of 2026-11-12. `README.md` says how to build and run. This file covers what the
+project is for, where its results live, what is weak and what is left.
 
 ## Goal
 
 Understand what happens in each second of CCTV / webcam footage and store it as a knowledge
-base that an LLM can later search ("find whatever I am interested in"). The target is live
-recorded webcam streams, so the per-second cost must be low.
+base that can be searched and asked questions. The target is recorded webcam streams, so the
+cost per second of video must be low.
 
-## Investigations (what was tested and what was chosen)
+## What exists
 
-Moved out of this file. They are written in `crates/store/investigations.json`, copied into
-the `investigations` table of the database each time it is opened, and shown on the
-"Investigations" page of the web UI (`/#investigations`, or `GET /api/investigations`).
-Thirteen entries: describer model, frame size, whole video against frames, taggers, local
-detector, naming objects locally, the activity gate, per-second against per-event calls,
-Python against Rust, cut detection, accuracy of the finished pipeline, the model that
-answers questions, and decision models (Clef, Sage2) for questions. To add or correct one, edit the JSON file and rebuild.
+A Rust workspace (`crates/`, see the crate table in `README.md`) with one binary,
+`vi-tracker`, that serves a browser UI and has `process`, `ask` and `find` commands.
 
-Measured usage (time and cost of every step and question, per video) is on the "Workflow &
-usage" page.
+How a video is processed:
+
+1. **Sampling frames** (ffmpeg): finds cuts and saves 5 frames per second at up to 1920 px.
+2. **Detecting activity** (YOLO26s, local): a second is active if a person or moving vehicle
+   is seen, or a large compact area of the picture changes. Active seconds are grouped into
+   events of at most 20 seconds.
+3. **Describing events** (Claude Haiku 5.5 through OpenRouter): one call per event with one
+   frame per second. This is the only paid step.
+4. **Building and saving the timeline** (local, SQLite with full-text search): one record
+   per second; idle seconds are filled in for free.
+
+Questions about a processed video have two modes: **Ask** gives a written answer with time
+ranges (the model is chosen on the Workflow & usage page); **Find** uses a decision model
+(Clef-omni or Sage2) to list the matching events in under a second, without text.
+
+## Where the results are
+
+- **Investigations page** (`/#investigations`): what was tested and why each option was
+  chosen. Twelve entries: describer model, frame size, whole video against frames, taggers,
+  local detector, naming objects locally, the activity gate, per-second against per-event
+  calls, cut detection, accuracy of the finished pipeline, the model that answers questions,
+  and decision models for questions. The text is `crates/store/investigations.json`; it is
+  copied into the database each time it is opened. To add or correct one, edit the file and
+  rebuild.
+- **Workflow & usage page** (`/#usage`): the steps with the models and settings in use, and
+  the measured time and cost of every step and question, per video.
+
+Current figures, for orientation: about 96% of expected facts on the first test video and
+98% on the second, at $0.023 and $0.144 per run. A single run can land between 87% and 100%.
+
+## Test videos and ground truth
+
+| Fixture | What it is | Ground truth |
+|---|---|---|
+| `tests/fixtures/1_1080p_5001k.mp4` | Newport City Council fly-tipping video from Facebook (`yt-dlp`), 49 s: four incidents at one utility cabinet, one of them at night | `1_ground_truth.jsonl` (54 records), `1_facts.json` (21 facts) |
+| `tests/fixtures/2_1080p.mp4` | Street camera compilation supplied by the user, 467 s, about 21 clips | `2_ground_truth.jsonl` (467 records, segment level), `2_facts.json` (44 facts) |
+
+Only `1_360p_sd.mp4` is in git; the other videos are too large. The other `1_*.mp4` files are
+lower-quality versions of the first video used for the frame-size test.
+
+Both ground truths were written in a Claude Code session by viewing frames, not through an
+API. They come from the same model family that is scored and the fact lists were adjusted
+while reading model output, so the scores are not an independent measurement.
 
 ## Decisions made by the user
 
-- Ground truth is written in a Claude Code session by viewing frames, not through an API.
-- Every record must describe the environment (where we are, background) and flag the moment
-  the environment changes and what changed.
-- Ultralytics YOLO (AGPL) is accepted for the detection/tracking step.
+- Ground truth is written in a Claude Code session, not through an API.
+- Every record describes the environment and flags the moment it changes and what changed.
+- Licences were set aside when choosing the detector (Ultralytics YOLO is AGPL).
 - The Meta key variable is named `META_API_KEY`.
-- The user declined building the detection/tracking step when offered; the next step is theirs
-  to choose.
-
-## The test video
-
-Source: a Newport City Council fly-tipping video from Facebook, downloaded with `yt-dlp`.
-49.37 s, 30 fps, silent audio (−91 dB). Fixtures are in `tests/fixtures/`:
-
-| File | Resolution | Video codec |
-|---|---|---|
-| `1_1080p_5001k.mp4` (used for ground truth) | 1920x1080 | AV1 |
-| `1_1080p_hd.mp4` | 1920x1080 | AV1 |
-| `1_720p_{3651k,3058k,2502k,1948k}.mp4` | 1280x720 | AV1 |
-| `1_540p_{1416k,1046k,771k}.mp4` | 960x540 | AV1 |
-| `1_360p_sd.mp4` | 640x360 | H.264 |
-
-Content: four incidents at one grey utility cabinet, all from "20 Marion place cam".
-
-| Video time | Burned-in time | What happens |
-|---|---|---|
-| 0–10 s | Fri 05/06/2026 09:51 | A person gets into a white tipper truck with a green tarpaulin; it drives off, revealing a pile of branches and rubbish beside the cabinet |
-| 10–26 s | Thu 28/05/2026 16:03 | A person in a maroon robe and red headscarf walks to the cabinet with a white bag and patterned trolley (camera pans to follow), goes into the bushes; a pale bag appears on the ground |
-| 26–41 s | Tue 26/05/2026 23:06 | Night infrared: a person in a light coat carries a bag to the cabinet, leaves it, walks off |
-| 41–49 s | Sun 03/05/2026 05:21 | A person props a patterned mattress against the cabinet and walks away |
-
-## Ground truth and scoring
-
-- `tests/fixtures/1_ground_truth.jsonl` — 54 records (one per second per shot), same schema
-  as model output. Generated by `scripts/write_gt.py` from `tests/fixtures/1_units.json`.
-- `tests/fixtures/1_facts.json` — 21 keyword facts with time windows.
-- `src/vi_tracker/evaluate.py` — scorer: exact-match accuracy for timestamp (±1 s), camera
-  name and lighting, plus recall of the facts.
-- Least certain parts of the ground truth: what the maroon-robe person does while hidden by
-  foliage; when the night person leaves view; whether the mattress person's head is bald or
-  capped; `day` vs `low_light` for the dawn clip.
-
-## Code
-
-Python 3.13 via `uv` (system Python is 3.15, too new for ML wheels). 42 tests pass:
-`uv run pytest -q`. Lint: `uv run ruff check src tests`.
-
-| Module | Purpose |
-|---|---|
-| `video.py` | ffprobe metadata |
-| `shots.py` | cut detection with ffmpeg scene score |
-| `frames.py` | exact-frame sampling, grouping into (second, shot) units |
-| `models.py` | `SecondDescription`, `SecondRecord`, `TagRecord` |
-| `describe.py` | OpenAI-compatible chat client (OpenRouter by default), retries, usage tracking |
-| `sage.py` | Levanto Sage2 tag decisions (one image) |
-| `clef.py` | Cloudflare Clef tag decisions (up to 4 images) |
-| `pipeline.py` | prepare → describe / tag → JSONL |
-| `evaluate.py` | scoring |
-| `cli.py` | `vi-tracker prepare | describe | tag` |
-
-Commands (keys come from `.env`):
-
-```
-uv run --env-file .env vi-tracker prepare  VIDEO
-uv run --env-file .env vi-tracker describe VIDEO --model anthropic/claude-haiku-5.5 --max-width 1920
-uv run --env-file .env vi-tracker tag      VIDEO --tagger clef-omni      # or sage
-```
-
-Useful options: `--per-second` (default 3), `--max-width` (default 768), `--no-reasoning`,
-`--limit N`, `--out DIR`, `--base-url`, `--api-key-env`.
-
-`scripts/` holds the experiment helpers copied from the session scratchpad. They are not
-linted or tested: `report.py` (score a folder of runs), `run_models.sh`, `sweep.sh`,
-`whole_video.py` (whole-clip experiment), `write_gt.py`, `sheets.py` (contact sheets),
-`slow_probe.py` (time one raw call).
-
-Model outputs are in `out/` (git-ignored, about 1 GB): `runs/` (768 px), `runs_1920/`,
-`runs_noreason/`, `sweep/` (Haiku across fixtures), `video/` and `video_small/` (whole clip).
+- The model that answers questions is chosen in the UI, from the tested models only.
+- The database keeps one run of each of the two test videos.
 
 ## Keys (`.env`, template in `.env.example`)
 
-| Variable | Used for | Status |
-|---|---|---|
-| `OPENROUTER_API_KEY` | all describers | set, used |
-| `SAGE_API_KEY` | Levanto Sage2 | set, used |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AUTH_TOKEN` | Clef | set, used |
-| `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, `OPENAI_API_KEY` | direct access | set, not used yet |
-| `META_API_KEY` | Meta direct (SAM 3.1) | empty; Muse Ember works through OpenRouter |
-
-## Known issues
-
-- The cut detector splits the continuous panning clip (10–26 s) into five shots.
-- `out/runs_1920/qwen_qwen3.5-9b` may still be running or have stalled at 23 of 54.
-- SAM 3.1 has no client: Meta's doc pages returned 404 and `META_API_KEY` is empty.
-- Not tested: Gemini's direct API (fps and media-resolution controls), a local model on the
-  Mac (M4 Pro, 48 GB), Jev (text-only, could query the finished timeline).
-- The scorer is keyword-based; e.g. Haiku calling the cabinet a "bin" counts as a miss.
-
-## Plan and what is left
-
-| Step | Status |
+| Variable | Used for |
 |---|---|
-| 1. Shots, frame sampling, per-second descriptions to JSONL | done |
-| 2. Local tier: motion gating, YOLO detection + tracking, overlay OCR, left-object and camera-motion detection, full-detail crops | not started (offered, declined for now) |
-| 3. Knowledge base: SQLite tables (videos, shots, seconds, tracks, observations, events), full-text and embedding search, LLM query tools incl. "fetch frames at time T" | not started |
-| 4. Evaluation across fixtures | first pass done for Haiku; repeat runs needed to measure variance |
+| `OPENROUTER_API_KEY` | describing events and written answers (required) |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AUTH_TOKEN` | Find with Clef-omni |
+| `SAGE_API_KEY` | Find with Sage2 |
+| `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, `OPENAI_API_KEY`, `META_API_KEY` | not used by the Rust program |
 
-Suggested order for the next step: build the local tier (step 2) and test Haiku on tracked
-full-detail crops, keeping Muse Ember whole-clip in the comparison; then step 3.
+## Python code
 
-Privacy: the footage shows identifiable people. Descriptions use appearance only; no face
-recognition. The Muse Spark "contributor" tier was excluded because Meta trains on inputs.
+`src/vi_tracker`, `tests/*.py`, `scripts/`, `pyproject.toml` and `uv.lock` are the earlier
+Python implementation and the experiment scripts. The Rust program does not need them to run.
+Two things still depend on them:
 
-## Event-based pipeline (built and measured)
+- **Scoring.** `scripts/score_runs.py` (with `src/vi_tracker/evaluate.py`) is the only scorer;
+  there is no Rust one. Without it the "facts found" figures cannot be reproduced.
+- **The detector export.** `models/yolo26s.onnx` is made with the Ultralytics Python package
+  (command in `README.md`). The file already exists; a new export needs Python again.
 
-Command: `uv run --group cv --env-file .env vi-tracker events VIDEO`
-(defaults: Claude Haiku 5.5, YOLO26s gate, 5 frames per second for the gate, 1920 px frames,
-cut threshold 0.45).
+## Known weak points
 
-How it works: YOLO26s runs on every sampled frame (`detect.py`). A second is active when a
-person is visible, or a vehicle of meaningful size has moved or appeared (`events.py`).
-Active seconds are grouped per shot into events, bridging gaps of up to 2 s and padding 1 s
-before and 2 s after. Each event is one model call with one full-size frame per second
-(`describe_events.py`); the model returns an entry per second plus `left_behind` and
-`removed` lists from comparing the first and last frame. Idle seconds get a "No activity"
-record with the setting, an extrapolated timestamp, and whatever the previous event left
-behind. The first second after each cut is marked deterministically.
+- **Cut detection does not generalise.** No threshold is right for both test videos; 0.3 is
+  a compromise (see the Investigations page).
+- **The gate keeps about 105 idle seconds on the street video**, mostly padding around events.
+- **Run-to-run spread is about 13 points** on the first video, from the model's wording.
+- **The detector step is the slowest part** (about 90 ms per frame, over half the total time).
+- **Find sees only event summaries**, so it cannot find a detail a summary leaves out.
+- **The overlay timestamp is only extrapolated in `DD/MM/YYYY HH:MM:SS` format.**
+- **Privacy:** the footage shows identifiable people. Descriptions use appearance only; there
+  is no face recognition.
 
-Other changes made alongside: the cut threshold 0.45 yields exactly the three real cuts on
-every fixture (0.3 also fires on the camera's pan jumps); the scorer now pairs records by
-second and time overlap instead of shot index; `ChatDescriber.complete()` is the shared
-request method. 54 tests pass.
+## Not done
 
-## Rust implementation and web UI (current main path)
+- Speed: describing each shot's events while later shots are still being checked (estimated
+  30–40% less wall time); one ffmpeg process for cuts and frames; loading the detector while
+  frames are sampled.
+- Deleting a video or cancelling a run from the UI.
+- A Rust scorer, and automated tests for the HTTP handlers and for the detector on real frames.
+- Long, mostly idle footage has not been measured, so the saving from the gate on a normal
+  camera is unknown.
+- Not tested: SAM 3.1 (gated weights), Moondream (blocked), Jev itself (waitlist), Gemini's
+  direct video API.
+- Larger refactors set aside during the cleanup reviews: the whole activity verdict in
+  `vit-events`; typed per-second facts instead of notes in `environment_change`; gate and
+  motion thresholds as options; moving `expand.rs` out of `vit-llm`; one detector session
+  across videos; removing the write-only `shots` table.
 
-The event pipeline was ported to a Rust workspace (`crates/`, see `README.md` for the crate
-table) and extended with a SQLite knowledge base, question answering and a browser UI. The
-Python code stays in place as the reference implementation and for scoring and benchmarks
-(a move into `python/` was attempted and declined by the permission system).
+## Things learned that are easy to trip over
 
-Run: `./target/release/vi-tracker serve` then open http://127.0.0.1:8080.
-
-Things learned in the port:
-
-- **Schema field order matters.** `serde_json` sorts object keys unless `preserve_order` is
-  on; with sorted keys the model had to fill `left_behind` before describing the event and
-  returned empty lists for all four events. With the written order (summary, environment,
-  per-second entries, then `left_behind` and `removed`) all four were filled.
-- The exported ONNX model is not the end-to-end variant: output is `[1, 84, 42840]`, so
-  score filtering and class-wise non-maximum suppression are done in `vit-detect`.
+- **The order of fields in the answer format matters.** `serde_json` must keep written order
+  (`preserve_order`); when `left_behind` came before the per-second entries the model returned
+  it empty for every event.
+- The exported ONNX model is not the end-to-end variant: its output is `[1, 84, 42840]`, so
+  score filtering and non-maximum suppression are done in `vit-detect`.
 - `ort` 2.0.0-rc.15 needs an explicit environment (`ort::environment::init().build()`).
-
-Tested through the running server: page load, rejected non-video upload, upload and
-processing of the 720p fixture (4 events, 42 of 52 seconds), status polling, timeline,
-byte-range video streaming, empty and too-early questions, and questions answered with
-citations, including one whose answer is not in the video ("No ... does not mention a red
-sports car"). The UI was checked in Chrome: playback, events, timeline, question and clickable
-time chips, no console errors.
-
-Not done: deleting a video from the UI, cancelling a run, automated tests for the HTTP
-handlers and for the detector against real frames (it is covered only by the end-to-end run),
-and a Rust port of the scorer.
-
-## Accuracy push, second test video and cleanup (2026-11-12)
-
-### Second fixture
-
-`tests/fixtures/2_1080p.mp4` (not in git: 1.1 GB; from a Google Drive link supplied by the
-user). 467 s, 1080p H.264, silent: about 21 clips from a residential street camera with
-pedestrians, dog walkers, cyclists, joggers, cars, pickups and a refuse lorry emptying a bin.
-Ground truth and 44 facts are generated by `scripts/write_gt2.py`. It was written from one
-frame per second at 480 px, so it is segment level (who or what passes, and when), not fine
-detail; the small burned-in date was not transcribed, so timestamp accuracy is not meaningful
-for this video.
-
-### What changed to get there
-
-- **Prompt:** every entry must stand on its own (who is present, what they carry, push or
-  ride), objects named specifically, timestamps read in full.
-- **Left and removed objects carry a second.** The model returns `{item, second}`; the
-  pipeline writes "Left in the scene: ..." into that second's `environment_change`, and idle
-  seconds after an event keep the objects last seen.
-- **Camera movement is measured**, not asked for: thumbnails of consecutive frames are
-  compared, and a change that a whole-image shift explains is marked as the camera moving.
-- **Gate rebuilt** (`ActivityGate`): a confident person counts; a weak person box counts only
-  if a similar box was nearby a moment earlier and has moved; vehicles in view when a shot
-  starts are parked; other confident vehicles count until they have stood still 20 s.
-- **Large-motion cue:** a compact block of changed thumbnail cells also opens the gate. This
-  caught the departing truck in video 1, which the detector scores at only 0.12–0.24, while
-  ignoring wind in foliage (which changes up to 10% of pixels but never a compact block).
-- **Fact lists corrected** where they were stricter than the footage: stepwise pan, ±1 s
-  windows on the night clip, synonyms for the cabinet, "man and woman" for two people.
-
-### Cleanup pass (four parallel reviews: reuse, simplification, efficiency, altitude)
-
-Applied: one SQL query per read instead of one per row, with ordering in the SQL; prepared
-inserts; cut detection and frame sampling run concurrently; best-class search over the
-detector output made row-major; frame preprocessing writes planes row by row and repaints
-padding only when needed; request body serialised once; shared `new_video_id` and
-`Processed::summary`; `box_area` helper; typed `StoredEvent.lighting`; simpler event
-splitting and shot lookup.
-
-Deliberately not done (larger than a cleanup): moving the whole activity verdict and its
-reasons into `vit-events`; typed per-second facts instead of notes in `environment_change`;
-configurable overlay timestamp format (only `DD/MM/YYYY HH:MM:SS` is extrapolated); gate and
-motion thresholds as options; moving `expand.rs` out of `vit-llm`; keeping one detector
-session across videos; decoding frames on a worker thread; removing the write-only `shots`
-table; narrowing the crates' public surface.
-
-### Second cleanup pass (same four reviews, 2026-11-12)
-
-Applied: `Store::search` returns row positions, so `vit-ask` no longer re-finds hits by
-comparing times; store rows read in one pass; `video_dir` owns the `data/videos/<id>` layout
-for the CLI and server; the CLI marks a video failed when saving the timeline fails, as the
-server does; export writes buffered without cloning records (`Processed::records` removed);
-separate constant for "a weak person box has moved"; one timestamp output format constant;
-API errors reuse the library error text; frame base64 written straight into the data URL;
-the UI highlights only the row that changed; unused `futures`, `ndarray` and `tempfile`
-dependencies dropped.
-
-Not done, worth doing next for speed: describe each shot's events while later shots are
-still being gated (estimated 30-40% less wall time; a larger change); one ffmpeg process for
-cuts and frames; loading the detector while frames are sampled; sharing the request body
-between retries.
+- OpenRouter reports the cost of each call in `usage.cost`; that is what the usage page shows.
+  Clef-omni and Sage2 costs are worked out from their listed input prices.
+- Pixel-change motion detection fails on outdoor footage: wind in foliage changes more pixels
+  than a distant person.
