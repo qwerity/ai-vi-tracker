@@ -4,8 +4,10 @@
 //! Every operation opens its own connection, so a [`Store`] can be shared
 //! freely between threads without locking.
 
+mod investigations;
 mod schema;
 mod search;
+mod usage;
 
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -14,7 +16,9 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use vit_core::{Lighting, SecondRecord, Shot};
 
+pub use investigations::{Investigation, ResultTable};
 pub use search::match_query;
+pub use usage::{UsageEntry, UsageKind, VideoUsage};
 
 /// Errors from the knowledge base.
 #[derive(Debug, thiserror::Error)]
@@ -149,6 +153,8 @@ impl Store {
         // WAL is a property of the database file, so it only needs setting once.
         connection.pragma_update(None, "journal_mode", "WAL")?;
         connection.execute_batch(schema::SCHEMA)?;
+        drop(connection);
+        store.seed_investigations()?;
         Ok(store)
     }
 
@@ -448,5 +454,41 @@ mod tests {
         store.insert_video("v1", "a", "/a").expect("insert");
         assert_eq!(store.fail_interrupted().expect("update"), 1);
         assert_eq!(store.video("v1").expect("exists").status, Status::Failed);
+    }
+
+    #[test]
+    fn usage_entries_are_kept_per_video_in_recording_order() {
+        let (_dir, store) = store();
+        store.insert_video("v1", "a", "/a").expect("insert");
+        let step = UsageEntry {
+            kind: UsageKind::Process,
+            step: "Describing events".to_owned(),
+            tool: "some/model".to_owned(),
+            seconds: 12.5,
+            calls: 8,
+            input_tokens: 147_562,
+            output_tokens: 17_105,
+            cost_micros: 23_308,
+        };
+        let question = UsageEntry { kind: UsageKind::Question, step: "Who?".to_owned(), ..step.clone() };
+        store.record_usage("v1", std::slice::from_ref(&step)).expect("record");
+        store.record_usage("v1", std::slice::from_ref(&question)).expect("record");
+        let found = store.usage().expect("usage");
+        assert_eq!(found.iter().map(|u| u.entry.clone()).collect::<Vec<_>>(), vec![step, question]);
+        assert!(found.iter().all(|u| u.video_id == "v1"));
+        assert!(store.record_usage("missing", &[found[0].entry.clone()]).is_err());
+    }
+
+    #[test]
+    fn built_in_investigations_are_loaded_once_and_complete() {
+        let (dir, store) = store();
+        let first = store.investigations().expect("investigations");
+        assert!(first.len() >= 10);
+        assert!(first.iter().all(|entry| !entry.decision.is_empty() && !entry.why.is_empty()));
+        for table in first.iter().flat_map(|entry| &entry.tables) {
+            assert!(table.rows.iter().all(|row| row.len() == table.columns.len()), "{}", table.caption);
+        }
+        let reopened = Store::open(&dir.path().join("kb.sqlite")).expect("reopen");
+        assert_eq!(reopened.investigations().expect("investigations"), first);
     }
 }

@@ -14,6 +14,15 @@ cargo build --release
 Add a video in the page, wait for it to be analysed, then browse the events and timeline or
 ask questions. Answers come with time ranges you can click to jump to in the video.
 
+The "Workflow & usage" page (top right, or `/#usage`) shows the processing steps with the
+models and settings in use, the total cost, and for each video how long every step took and
+what it cost, plus the cost of each question. Videos processed before this page existed have
+no usage recorded.
+
+The "Investigations" page (`/#investigations`) lists what was tested while building this
+(models, frame sizes, detectors, the activity gate and so on), what was chosen and why. Its
+content is `crates/store/investigations.json`, loaded into the database at start-up.
+
 Requirements: `ffmpeg` and `ffprobe` on `PATH`, the detector model at `models/yolo26s.onnx`,
 and `OPENROUTER_API_KEY` in the environment or in `.env`.
 

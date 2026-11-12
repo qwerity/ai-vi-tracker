@@ -46,6 +46,22 @@ pub struct Usage {
     pub input_tokens: u64,
     pub output_tokens: u64,
     pub millis: u64,
+    /// Cost reported by the endpoint, in millionths of a US dollar; 0 if it reports none.
+    pub cost_micros: u64,
+}
+
+impl Usage {
+    /// The usage added since `earlier`, a previous reading of the same client.
+    #[must_use]
+    pub fn since(self, earlier: Self) -> Self {
+        Self {
+            calls: self.calls.saturating_sub(earlier.calls),
+            input_tokens: self.input_tokens.saturating_sub(earlier.input_tokens),
+            output_tokens: self.output_tokens.saturating_sub(earlier.output_tokens),
+            millis: self.millis.saturating_sub(earlier.millis),
+            cost_micros: self.cost_micros.saturating_sub(earlier.cost_micros),
+        }
+    }
 }
 
 /// Client for an OpenAI-compatible chat completions endpoint.
@@ -60,6 +76,7 @@ pub struct ChatClient {
     input_tokens: AtomicU64,
     output_tokens: AtomicU64,
     millis: AtomicU64,
+    cost_micros: AtomicU64,
 }
 
 impl ChatClient {
@@ -79,6 +96,7 @@ impl ChatClient {
             input_tokens: AtomicU64::new(0),
             output_tokens: AtomicU64::new(0),
             millis: AtomicU64::new(0),
+            cost_micros: AtomicU64::new(0),
         })
     }
 
@@ -96,6 +114,7 @@ impl ChatClient {
             input_tokens: self.input_tokens.load(Ordering::Relaxed),
             output_tokens: self.output_tokens.load(Ordering::Relaxed),
             millis: self.millis.load(Ordering::Relaxed),
+            cost_micros: self.cost_micros.load(Ordering::Relaxed),
         }
     }
 
@@ -185,6 +204,20 @@ impl ChatClient {
         self.output_tokens.fetch_add(tokens("completion_tokens"), Ordering::Relaxed);
         let millis = u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX);
         self.millis.fetch_add(millis, Ordering::Relaxed);
+        self.cost_micros.fetch_add(cost_micros(body), Ordering::Relaxed);
+    }
+}
+
+/// Reads `usage.cost` (US dollars, as OpenRouter reports it) as millionths of a dollar.
+fn cost_micros(body: &Value) -> u64 {
+    let dollars = body["usage"]["cost"].as_f64().unwrap_or(0.0);
+    if dollars.is_finite() && dollars > 0.0 {
+        // A single call costs far less than the 18 trillion dollars u64 micros can hold.
+        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let micros = (dollars * 1_000_000.0).round() as u64;
+        micros
+    } else {
+        0
     }
 }
 

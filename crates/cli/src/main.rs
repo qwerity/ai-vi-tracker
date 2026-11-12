@@ -12,7 +12,7 @@ use vit_ask::{answer_question, gather_context};
 use vit_llm::{ChatClient, ChatOptions};
 use vit_pipeline::{PipelineConfig, new_video_id, process_video, store_processed, video_dir};
 use vit_server::AppState;
-use vit_store::{Status, Store};
+use vit_store::{Status, Store, UsageEntry, UsageKind};
 
 #[derive(Parser)]
 #[command(version, about)]
@@ -172,9 +172,15 @@ async fn process(common: &Common, video: &Path, export: Option<&Path>) -> anyhow
     println!("video id: {id}");
     println!("{summary} in {:.1}s", started.elapsed().as_secs_f64());
     println!(
-        "model calls: {}, input tokens: {}, output tokens: {}",
-        usage.calls, usage.input_tokens, usage.output_tokens
+        "model calls: {}, input tokens: {}, output tokens: {}, cost: ${:.4}",
+        usage.calls,
+        usage.input_tokens,
+        usage.output_tokens,
+        micros_to_dollars(usage.cost_micros)
     );
+    for step in &processed.steps {
+        println!("  {:<20} {:>7.1}s  {}", step.step, step.seconds, step.tool);
+    }
     for event in &processed.events {
         println!("  [{:.1}-{:.1}s] {}", event.t_start, event.t_end, event.summary);
         if !event.left_behind.is_empty() {
@@ -184,20 +190,46 @@ async fn process(common: &Common, video: &Path, export: Option<&Path>) -> anyhow
     Ok(())
 }
 
+/// Millionths of a dollar as dollars, for display only.
+fn micros_to_dollars(micros: u64) -> f64 {
+    #[expect(clippy::cast_precision_loss)]
+    let dollars = micros as f64 / 1_000_000.0;
+    dollars
+}
+
 async fn ask(common: &Common, video_id: &str, question: &str) -> anyhow::Result<()> {
     let key = api_key(common)?;
     let store = open_store(common)?;
     let context =
         gather_context(&store, video_id, question).context("could not read the video's timeline")?;
     let ask_client = client(&common.ask_model, &key)?;
+    let started = std::time::Instant::now();
     let answer = answer_question(&ask_client, &context, question)
         .await
         .context("the model could not answer the question")?;
+    let (seconds, usage) = (started.elapsed().as_secs_f64(), ask_client.usage());
     println!("{}", answer.answer);
     for citation in &answer.citations {
         println!("  [{:.1}-{:.1}s] {}", citation.t_start, citation.t_end, citation.note);
     }
-    Ok(())
+    println!(
+        "model: {}, time: {seconds:.1}s, input tokens: {}, output tokens: {}, cost: ${:.6}",
+        common.ask_model,
+        usage.input_tokens,
+        usage.output_tokens,
+        micros_to_dollars(usage.cost_micros)
+    );
+    let entry = UsageEntry {
+        kind: UsageKind::Question,
+        step: question.trim().chars().take(200).collect(),
+        tool: common.ask_model.clone(),
+        seconds,
+        calls: usage.calls,
+        input_tokens: usage.input_tokens,
+        output_tokens: usage.output_tokens,
+        cost_micros: usage.cost_micros,
+    };
+    store.record_usage(video_id, &[entry]).context("could not record the question's usage")
 }
 
 #[tokio::main]

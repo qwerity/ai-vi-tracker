@@ -24,6 +24,9 @@
   header { flex: none; padding: 12px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 12px; }
   header h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; }
   header span { color: var(--muted); font-size: 13px; }
+  nav { margin-left: auto; display: flex; gap: 4px; }
+  nav button { border: 1px solid transparent; background: none; color: var(--muted); border-radius: 999px; padding: 4px 14px; font-size: 13px; font-weight: 600; }
+  nav button[aria-current="page"] { color: var(--ink); background: var(--panel); border-color: var(--line); }
   .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); }
   aside { border-right: 1px solid var(--line); padding: 16px; overflow: auto; }
   main { padding: 16px 20px; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -72,6 +75,59 @@
   .chip { border: 1px solid var(--accent); background: transparent; color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-family: var(--mono); }
   .chip:hover, .event:hover, .row:hover { filter: brightness(0.97); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .usage { flex: 1; min-height: 0; overflow: auto; padding: 4px 20px 40px; }
+  .usage > * { max-width: 1280px; margin-left: auto; margin-right: auto; }
+  .usage h2:first-child { margin-top: 14px; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; counter-reset: step; list-style: none; padding: 0; }
+  .flow li { counter-increment: step; border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .flow li.paid { border-color: var(--accent); }
+  .flow .name { font-weight: 600; }
+  .flow .name::before { content: counter(step) ". "; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .flow .tool { font-family: var(--mono); font-size: 12px; color: var(--accent); overflow-wrap: anywhere; }
+  .flow .what { font-size: 13px; color: var(--muted); margin: 0; flex: 1; }
+  .flow .measured { font-size: 12px; border-top: 1px solid var(--line); padding-top: 6px; font-variant-numeric: tabular-nums; }
+  .badge { align-self: flex-start; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--idle); color: var(--muted); }
+  .paid .badge { background: var(--active); color: var(--accent); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .tile { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 11px 12px; }
+  .tile b { display: block; font-size: 22px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .tile span { font-size: 12px; color: var(--muted); }
+  .usage details { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); margin-bottom: 8px; }
+  .usage summary { cursor: pointer; padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, minmax(90px, auto)); gap: 14px; align-items: baseline; font-variant-numeric: tabular-nums; }
+  .usage summary { list-style: none; }
+  .usage summary::-webkit-details-marker { display: none; }
+  .usage summary span { text-align: right; font-size: 13px; }
+  .usage summary .name { font-weight: 600; font-size: 15px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .usage summary .name::before { content: "▸ "; color: var(--muted); }
+  .usage details[open] summary .name::before { content: "▾ "; }
+  .usage summary small { display: block; color: var(--muted); font-size: 11px; }
+  .usage .body { padding: 0 12px 12px; overflow-x: auto; }
+  .usage table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .usage th { text-align: right; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .usage td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .usage th:first-child, .usage td:first-child, .usage td.text, .usage th.text { text-align: left; white-space: normal; }
+  .usage td.tool { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  .usage tr:last-child td { border-bottom: 0; }
+  .study { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; }
+  .study h3 { margin: 0 0 8px; font-size: 16px; letter-spacing: -0.01em; }
+  .study h3 span { color: var(--muted); font-family: var(--mono); font-size: 12px; margin-right: 6px; }
+  .study dl { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 14px; margin: 0; }
+  .study dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding-top: 3px; }
+  .study dd { margin: 0; }
+  .study dd.decision { font-weight: 600; background: var(--active); border-left: 3px solid var(--accent); border-radius: 4px; padding: 4px 10px; }
+  .study details { margin: 10px 0 0; }
+  .study summary { display: block; padding: 6px 10px; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .study summary::before { content: "▸ "; }
+  .study details[open] summary::before { content: "▾ "; }
+  .study caption { caption-side: top; text-align: left; font-size: 12px; color: var(--muted); padding: 0 8px 6px; }
+  .study ul { margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
+  .study td, .study th { text-align: left; white-space: normal; }
+  .index { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 6px; list-style: none; padding: 0; margin: 0 auto 16px; }
+  .index a { display: block; height: 100%; border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 8px 11px; color: var(--ink); text-decoration: none; font-size: 13px; }
+  .index a b { display: block; color: var(--accent); font-weight: 600; }
+  .index a:hover { border-color: var(--accent); }
+  .bar { display: inline-block; width: 90px; height: 6px; border-radius: 3px; background: var(--idle); vertical-align: middle; margin-right: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
   @media (max-width: 900px) {
     body { height: auto; overflow: visible; }
     .layout, #detail { grid-template-columns: 1fr; }
@@ -81,8 +137,30 @@
 </style>
 </head>
 <body>
-<header><h1>Video Timeline</h1><span>Load a video, let it be analysed, then ask what happened.</span></header>
-<div class="layout">
+<header>
+  <h1>Video Timeline</h1><span>Load a video, let it be analysed, then ask what happened.</span>
+  <nav aria-label="Pages">
+    <button type="button" id="nav-videos" aria-current="page">Videos</button>
+    <button type="button" id="nav-usage">Workflow &amp; usage</button>
+    <button type="button" id="nav-investigations">Investigations</button>
+  </nav>
+</header>
+<div class="usage" id="view-investigations" hidden>
+  <h2>What we tested, and what we chose</h2>
+  <ol class="index" id="study-index"></ol>
+  <div id="studies"></div>
+  <div id="studies-state" class="notice" role="status" hidden></div>
+</div>
+<div class="usage" id="view-usage" hidden>
+  <h2>How a video is processed</h2>
+  <ol class="flow" id="flow"></ol>
+  <h2>Totals</h2>
+  <div class="tiles" id="tiles"></div>
+  <h2>Each video</h2>
+  <div id="usage-videos"></div>
+  <div id="usage-state" class="notice" role="status" hidden></div>
+</div>
+<div class="layout" id="view-videos">
   <aside>
     <label class="drop" id="drop">Choose a video or drop it here<input type="file" id="file" accept="video/*,.mkv,.ts"></label>
     <div id="upload-state" class="state" role="status"></div>
@@ -116,7 +194,7 @@
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const state = { videos: [], current: null, rows: [], loadedFor: null, timer: null };
+const state = { videos: [], current: null, rows: [], loadedFor: null, timer: null, range: null };
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -134,9 +212,12 @@ async function api(path, options) {
   if (!response.ok) throw new Error(body.error || `Request failed (${response.status})`);
   return body;
 }
-function seek(seconds) {
+// Plays from `seconds`; with `until`, playback pauses when that time is reached.
+function seek(seconds, until) {
   const player = $("player");
-  player.currentTime = Math.max(0, seconds);
+  const start = Math.max(0, seconds);
+  state.range = until > start ? { start, end: until } : null;
+  player.currentTime = start;
   player.play().catch(() => {});
 }
 function statusText(video) {
@@ -236,7 +317,7 @@ function renderEvents(events) {
     card.append(el("span", "time", `${clock(event.t_start)} – ${clock(event.t_end)}`), el("div", "", event.summary));
     if (event.left_behind.length) card.append(el("span", "left", `Left behind: ${event.left_behind.join("; ")}`));
     if (event.removed.length) card.append(el("span", "left", `Removed: ${event.removed.join("; ")}`));
-    card.addEventListener("click", () => seek(event.t_start));
+    card.addEventListener("click", () => seek(event.t_start, event.t_end));
     return card;
   }));
   if (!events.length) $("events").append(el("div", "notice", "No events were found in this video."));
@@ -255,8 +336,17 @@ function renderRows(rows) {
   }));
 }
 
+// Moving the playhead outside the range being played cancels the automatic stop.
+$("player").addEventListener("seeking", () => {
+  const now = $("player").currentTime;
+  if (state.range && (now < state.range.start - 0.5 || now > state.range.end)) state.range = null;
+});
 $("player").addEventListener("timeupdate", () => {
   const now = $("player").currentTime;
+  if (state.range && now >= state.range.end) {
+    state.range = null;
+    $("player").pause();
+  }
   const index = state.rows.findIndex((row) => now >= row.t_start && now < row.t_end);
   const lines = $("rows").children;
   if (index === state.now && lines[index]?.classList.contains("now")) return;
@@ -313,7 +403,7 @@ $("ask").addEventListener("submit", async (event) => {
         const chip = el("button", "chip", `${clock(citation.t_start)} – ${clock(citation.t_end)}`);
         chip.type = "button";
         chip.title = citation.note;
-        chip.addEventListener("click", () => seek(citation.t_start));
+        chip.addEventListener("click", () => seek(citation.t_start, citation.t_end));
         chips.append(chip);
       }
       card.append(chips);
@@ -328,6 +418,227 @@ $("ask").addEventListener("submit", async (event) => {
   }
 });
 
+const money = (micros) => {
+  const dollars = micros / 1e6;
+  return `$${dollars.toFixed(dollars >= 1 ? 2 : 4)}`;
+};
+const cost = (item) => (item.calls && !item.cost_micros ? "not reported" : money(item.cost_micros));
+const span = (seconds) => {
+  if (seconds < 60) return `${seconds.toFixed(1)} s`;
+  const whole = Math.round(seconds);
+  return whole < 3600 ? `${Math.floor(whole / 60)} min ${whole % 60} s` : `${Math.floor(whole / 3600)} h ${Math.floor((whole % 3600) / 60)} min`;
+};
+const count = (value) => value.toLocaleString("en-US");
+const percent = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+
+function renderFlow(report) {
+  const sums = new Map();
+  for (const video of report.videos) {
+    for (const step of video.steps) {
+      const sum = sums.get(step.step) || { seconds: 0, cost_micros: 0 };
+      sum.seconds += step.seconds;
+      sum.cost_micros += step.cost_micros;
+      sums.set(step.step, sum);
+    }
+  }
+  const questions = report.videos.reduce((total, video) => total + video.questions.length, 0);
+  $("flow").replaceChildren(...report.workflow.map((step) => {
+    const card = el("li", step.paid ? "paid" : "");
+    const what = el("p", "what", step.what);
+    card.append(el("span", "name", step.name), el("span", "badge", step.paid ? "Paid model" : "Free, local"), el("span", "tool", step.runs_on), what);
+    const sum = sums.get(step.name);
+    let measured = "No measurements yet";
+    if (sum) {
+      measured = `${percent(sum.seconds, report.processing.seconds)}% of processing time`;
+      if (step.paid) measured += ` · ${money(sum.cost_micros / report.videos_measured)} per video`;
+    } else if (step.paid && questions) {
+      measured = `${questions} question${questions === 1 ? "" : "s"} · ${money(report.asking.cost_micros / questions)} each · ${span(report.asking.seconds / questions)} each`;
+    }
+    card.append(el("span", "measured", measured));
+    return card;
+  }));
+}
+
+function renderTiles(report) {
+  const { processing, asking, videos_measured: measured, video_seconds: length } = report;
+  const tile = (value, label) => {
+    const box = el("div", "tile");
+    box.append(el("b", "", value), el("span", "", label));
+    return box;
+  };
+  $("tiles").replaceChildren(
+    tile(money(processing.cost_micros + asking.cost_micros), "Total cost"),
+    tile(money(processing.cost_micros), `Processing, ${measured} video${measured === 1 ? "" : "s"}`),
+    tile(money(asking.cost_micros), `Questions, ${count(asking.calls)} asked`),
+    tile(length > 0 ? money(processing.cost_micros / (length / 60)) : "–", "Cost per minute of video"),
+    tile(span(processing.seconds), `Processing time for ${span(length)} of video`),
+    tile(length > 0 ? `${(processing.seconds / length).toFixed(2)}×` : "–", "Processing time ÷ video length"),
+    tile(count(processing.input_tokens + asking.input_tokens), "Input tokens"),
+    tile(count(processing.output_tokens + asking.output_tokens), "Output tokens"),
+  );
+}
+
+function usageTable(headings, rows) {
+  const table = el("table");
+  const head = el("tr");
+  headings.forEach((heading, index) => head.append(el("th", index === 1 ? "text" : "", heading)));
+  table.append(head);
+  for (const cells of rows) {
+    const line = el("tr");
+    cells.forEach((cell, index) => {
+      const td = el("td", index === 1 ? "tool text" : "");
+      td.append(cell);
+      line.append(td);
+    });
+    table.append(line);
+  }
+  return table;
+}
+
+function renderUsageVideo(video) {
+  const box = el("details");
+  const summary = el("summary");
+  const cell = (value, label) => {
+    const node = el("span", "", value);
+    node.append(el("small", "", label));
+    return node;
+  };
+  const measured = video.steps.length > 0;
+  summary.append(
+    el("span", "name", video.name),
+    cell(video.duration ? span(video.duration) : "–", "video length"),
+    cell(measured ? span(video.processing.seconds) : "–", "processing time"),
+    cell(measured ? cost(video.processing) : "–", "processing cost"),
+    cell(video.questions.length ? money(video.asking.cost_micros) : "–", `${video.questions.length} question${video.questions.length === 1 ? "" : "s"}`),
+  );
+  const body = el("div", "body");
+  if (!measured) {
+    const reason = video.status === "done" ? "No usage was recorded: this video was processed before usage tracking was added." : `No usage yet: ${statusText(video)}.`;
+    body.append(el("p", "hint", reason));
+  } else {
+    body.append(usageTable(["Step", "Runs on", "Time", "Share of time", "Model calls", "Input tokens", "Output tokens", "Cost"], video.steps.map((step) => {
+      const share = percent(step.seconds, video.processing.seconds);
+      const bar = el("span", "bar");
+      const fill = el("i");
+      fill.style.width = `${share}%`;
+      bar.append(fill);
+      const shareCell = el("span");
+      shareCell.append(bar, `${share}%`);
+      return [step.step, step.tool, span(step.seconds), shareCell, step.calls ? count(step.calls) : "–", step.calls ? count(step.input_tokens) : "–", step.calls ? count(step.output_tokens) : "–", step.calls ? cost(step) : "free"];
+    })));
+  }
+  if (video.questions.length) {
+    body.append(el("h2", "", "Questions"), usageTable(["Question", "Model", "Time", "Input tokens", "Output tokens", "Cost"], video.questions.map((question) => [question.step, question.tool, span(question.seconds), count(question.input_tokens), count(question.output_tokens), cost(question)])));
+  }
+  box.append(summary, body);
+  return box;
+}
+
+async function showUsage() {
+  const status = $("usage-state");
+  try {
+    const report = await api("/api/usage");
+    status.hidden = true;
+    renderFlow(report);
+    renderTiles(report);
+    const open = new Set([...$("usage-videos").querySelectorAll("details[open]")].map((box) => box.dataset.id));
+    const first = report.videos.find((video) => video.steps.length);
+    $("usage-videos").replaceChildren(...report.videos.map((video) => {
+      const box = renderUsageVideo(video);
+      box.dataset.id = video.id;
+      box.open = open.size ? open.has(video.id) : video === first;
+      return box;
+    }));
+    if (!report.videos.length) $("usage-videos").append(el("p", "hint", "No videos yet."));
+  } catch (error) {
+    status.hidden = false;
+    status.className = "notice failed";
+    status.textContent = error.message;
+  }
+}
+
+function renderStudy(study, number) {
+  const card = el("article", "study");
+  card.id = `study-${study.slug}`;
+  const title = el("h3");
+  title.append(el("span", "", `${number}.`), study.title);
+  const facts = el("dl");
+  for (const [label, text, className] of [["Question", study.question], ["We tested", study.tested], ["Decision", study.decision, "decision"], ["Why", study.why]]) {
+    facts.append(el("dt", "", label), el("dd", className || "", text));
+  }
+  card.append(title, facts);
+  if (study.tables.length) {
+    const results = el("details");
+    results.append(el("summary", "", "Results"));
+    const body = el("div", "body");
+    for (const data of study.tables) {
+      const table = el("table");
+      table.append(el("caption", "", data.caption));
+      const head = el("tr");
+      data.columns.forEach((column) => head.append(el("th", "", column)));
+      table.append(head);
+      for (const cells of data.rows) {
+        const line = el("tr");
+        cells.forEach((cell) => line.append(el("td", "", cell)));
+        table.append(line);
+      }
+      body.append(table);
+    }
+    results.append(body);
+    card.append(results);
+  }
+  if (study.notes.length) {
+    const notes = el("ul");
+    study.notes.forEach((note) => notes.append(el("li", "", note)));
+    card.append(notes);
+  }
+  return card;
+}
+
+async function showInvestigations() {
+  const status = $("studies-state");
+  if ($("studies").children.length) return;
+  try {
+    const studies = await api("/api/investigations");
+    status.hidden = true;
+    $("study-index").replaceChildren(...studies.map((study) => {
+      const link = el("a");
+      link.href = `#study-${study.slug}`;
+      link.append(study.title, el("b", "", study.decision));
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        $(`study-${study.slug}`).scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      const item = el("li");
+      item.append(link);
+      return item;
+    }));
+    $("studies").replaceChildren(...studies.map((study, index) => renderStudy(study, index + 1)));
+  } catch (error) {
+    status.hidden = false;
+    status.className = "notice failed";
+    status.textContent = error.message;
+  }
+}
+
+const PAGES = { usage: showUsage, investigations: showInvestigations };
+function showPage() {
+  const page = location.hash.slice(1) in PAGES ? location.hash.slice(1) : "videos";
+  for (const name of ["videos", ...Object.keys(PAGES)]) {
+    $(`view-${name}`).hidden = name !== page;
+    if (name === page) $(`nav-${name}`).setAttribute("aria-current", "page");
+    else $(`nav-${name}`).removeAttribute("aria-current");
+  }
+  if (page !== "videos") {
+    $("player").pause();
+    PAGES[page]();
+  }
+}
+for (const name of Object.keys(PAGES)) $(`nav-${name}`).addEventListener("click", () => { location.hash = `#${name}`; });
+$("nav-videos").addEventListener("click", () => { location.hash = ""; });
+window.addEventListener("hashchange", showPage);
+
+showPage();
 refresh();
 </script>
 </body>

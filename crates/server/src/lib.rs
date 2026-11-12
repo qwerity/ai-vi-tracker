@@ -4,19 +4,21 @@
 mod error;
 mod jobs;
 mod routes;
+mod usage;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 
-use tokio::sync::Semaphore;
+use tokio::sync::{Mutex, Semaphore};
 use vit_llm::ChatClient;
 use vit_pipeline::PipelineConfig;
 use vit_store::Store;
 
 pub use jobs::{new_video_id, process_in_background};
 pub use routes::router;
+pub use usage::{Report, Totals, VideoReport, WorkflowStep, build_report, workflow};
 
 /// Shared state of the server; cheap to clone.
 #[derive(Clone)]
@@ -32,6 +34,8 @@ pub struct AppState {
     /// One video is processed at a time; the detector uses all cores.
     pub queue: Arc<Semaphore>,
     pub counter: Arc<AtomicU64>,
+    /// Held while a question is answered, so its usage can be read off the shared client.
+    pub ask_meter: Arc<Mutex<()>>,
 }
 
 impl AppState {
@@ -52,6 +56,7 @@ impl AppState {
             config,
             queue: Arc::new(Semaphore::new(1)),
             counter: Arc::new(AtomicU64::new(0)),
+            ask_meter: Arc::new(Mutex::new(())),
         }
     }
 }

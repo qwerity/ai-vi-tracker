@@ -39,6 +39,24 @@ CREATE TABLE IF NOT EXISTS seconds (
     description TEXT NOT NULL,
     PRIMARY KEY (video_id, position)
 );
+CREATE TABLE IF NOT EXISTS usage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    video_id TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    step TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    seconds REAL NOT NULL,
+    calls INTEGER NOT NULL,
+    input_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    cost_micros INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS investigations (
+    slug TEXT PRIMARY KEY,
+    position INTEGER NOT NULL,
+    body TEXT NOT NULL
+);
 CREATE VIRTUAL TABLE IF NOT EXISTS seconds_fts USING fts5(
     video_id UNINDEXED,
     position UNINDEXED,

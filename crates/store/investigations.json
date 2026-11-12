@@ -1,0 +1,800 @@
+[
+  {
+    "slug": "describer-model",
+    "title": "Which model describes the frames?",
+    "question": "Which vision model gives the most complete description of what happens, at a price that works for a camera running all day?",
+    "tested": "14 models, each shown the same 49-second fly-tipping video frame by frame (3 full-size frames per second), scored on 21 facts a correct description must contain.",
+    "decision": "Claude Haiku 5.5.",
+    "why": "It found 94% of the facts and was the only model that caught every key event, including the bag left at night. The next best found 80%. Cheaper models missed too much or invented things.",
+    "tables": [
+      {
+        "caption": "Frame by frame, 1920 px frames. Cost assumes every second of a day is described.",
+        "columns": [
+          "Model",
+          "Facts found",
+          "Seconds per call",
+          "Cost per camera-day"
+        ],
+        "rows": [
+          [
+            "Claude Haiku 5.5",
+            "94%",
+            "5.2",
+            "~$102"
+          ],
+          [
+            "Muse Ember",
+            "80%",
+            "6.0",
+            "~$123"
+          ],
+          [
+            "GPT-6 Luna",
+            "74%",
+            "7.8",
+            "~$81"
+          ],
+          [
+            "Gemini 3.5 Flash-Lite",
+            "71%",
+            "3.3",
+            "~$149"
+          ],
+          [
+            "GLM 5.3 Flash",
+            "71%",
+            "10.9",
+            "~$31"
+          ],
+          [
+            "Gemini 2.5 Flash-Lite",
+            "67%",
+            "2.2",
+            "~$19"
+          ],
+          [
+            "Gemini 3.8 Flash",
+            "67%",
+            "8.6",
+            "~$457"
+          ],
+          [
+            "GPT-5 Nano",
+            "66%",
+            "31.1",
+            "~$173"
+          ],
+          [
+            "MiniMax M3.1 Flash",
+            "62%",
+            "5.0",
+            "~$123"
+          ],
+          [
+            "Gemini 3.1 Flash-Lite",
+            "61%",
+            "3.0",
+            "~$111"
+          ],
+          [
+            "Qwen3.6 35B (reasoning off)",
+            "61%",
+            "5.6",
+            "~$75"
+          ],
+          [
+            "Gemma 4 26B",
+            "57%",
+            "5.7",
+            "~$11"
+          ],
+          [
+            "Kimi K2.6",
+            "57%",
+            "40.0",
+            "~$1,611"
+          ],
+          [
+            "Qwen3.5 9B",
+            "incomplete (23 of 54 seconds)",
+            "very slow provider",
+            "–"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "One video and one run per model, so gaps under about 15 points are within noise.",
+      "Gemini 2.5 Flash-Lite invented things (a peacock, a dog, a timestamp).",
+      "At 768 px only: Grok 4.3 found 56%; Qwen3.7 Flash was rate-limited and did not finish.",
+      "The models were not chosen systematically: vendors the user named plus one third-party price list."
+    ]
+  },
+  {
+    "slug": "frame-size",
+    "title": "How large must the frames be?",
+    "question": "Can we save money by sending smaller frames or a lower-quality video?",
+    "tested": "Claude Haiku 5.5 on the same video at four resolutions and several bitrates.",
+    "decision": "Send full 1080p frames, 1920 pixels wide.",
+    "why": "Frame size was the biggest quality lever: 74% of facts at 768 px against 94% at 1920 px, and only the 1920 px run named the mattress. Bitrate made no measurable difference. Cost depends mostly on how many seconds are described, not on frame size.",
+    "tables": [
+      {
+        "caption": "Claude Haiku 5.5 across source quality",
+        "columns": [
+          "Source",
+          "Frame width",
+          "Facts found",
+          "Cost per camera-day"
+        ],
+        "rows": [
+          [
+            "1080p",
+            "1920",
+            "94%",
+            "~$102"
+          ],
+          [
+            "1080p",
+            "1280",
+            "83%",
+            "~$64"
+          ],
+          [
+            "1080p",
+            "768",
+            "74%",
+            "~$47"
+          ],
+          [
+            "720p (two bitrates)",
+            "1280",
+            "77%",
+            "~$65"
+          ],
+          [
+            "540p (1416k / 771k)",
+            "960",
+            "60% / 80%",
+            "~$52"
+          ],
+          [
+            "360p",
+            "640",
+            "67%",
+            "~$44"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Larger frames also lifted Muse Ember (65% to 80%) and GPT-6 Luna (53% to 74%). Gemini uses the same number of tokens at any size."
+    ]
+  },
+  {
+    "slug": "whole-video",
+    "title": "Whole video in one call, or frame by frame?",
+    "question": "Is it cheaper and as good to hand the model the whole clip instead of single frames?",
+    "tested": "Seven models that accept video, given the 49-second clip in one call.",
+    "decision": "Not used. Frames are sent to Claude Haiku 5.5, which does not accept video.",
+    "why": "Every model missed the night-time bag and the camera pan when given the whole clip, and most scored far lower than frame by frame. Muse Ember is the exception (82% at about a ninth of the cost) and is the cheap alternative if cost ever matters more than the night events.",
+    "tables": [
+      {
+        "caption": "Whole clip in one call",
+        "columns": [
+          "Model",
+          "Facts found",
+          "Cost per camera-day",
+          "Frame by frame, for comparison"
+        ],
+        "rows": [
+          [
+            "Muse Ember",
+            "82%",
+            "~$13",
+            "80%, ~$123"
+          ],
+          [
+            "Gemini 3.8 Flash",
+            "75%",
+            "~$64",
+            "67%, ~$457"
+          ],
+          [
+            "Gemini 3.5 Flash-Lite",
+            "55%",
+            "~$41",
+            "71%"
+          ],
+          [
+            "Gemini 2.5 Flash-Lite",
+            "52%",
+            "~$8",
+            "67%"
+          ],
+          [
+            "MiniMax M3.1 Flash",
+            "49%",
+            "~$11",
+            "62%"
+          ],
+          [
+            "Qwen3.6 35B",
+            "48%",
+            "~$17",
+            "61%"
+          ],
+          [
+            "Gemini 3.1 Flash-Lite",
+            "32%",
+            "~$19",
+            "61%"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "About two minutes per 49-second clip.",
+      "GLM 5.3 Flash returned an empty reply. Claude Haiku 5.5 and GPT-6 Luna do not accept video."
+    ]
+  },
+  {
+    "slug": "taggers",
+    "title": "Can a cheap yes/no tagger replace the describer?",
+    "question": "Could a very cheap model that only answers fixed questions (person? vehicle? dumping?) do the job?",
+    "tested": "Levanto Sage2 and Cloudflare Clef-omni on every second of the video, 768 px frames.",
+    "decision": "Not used.",
+    "why": "Both missed all three dumping incidents, which is the thing the system exists to find. They were fine at simple flags such as night or day.",
+    "tables": [
+      {
+        "caption": "Taggers",
+        "columns": [
+          "Check",
+          "Levanto Sage2",
+          "Cloudflare Clef-omni"
+        ],
+        "rows": [
+          [
+            "Night infrared flag",
+            "all correct",
+            "all correct"
+          ],
+          [
+            "Person present, daylight",
+            "correct",
+            "correct"
+          ],
+          [
+            "Person present, night (13 clear seconds)",
+            "7 found",
+            "2 found, 3 unsure"
+          ],
+          [
+            "Vehicle present",
+            "yes almost always (background cars)",
+            "only while the truck is there"
+          ],
+          [
+            "Dumping rubbish",
+            "missed all three incidents",
+            "missed all three"
+          ],
+          [
+            "Cost per camera-day",
+            "~$6",
+            "~$20"
+          ]
+        ]
+      }
+    ],
+    "notes": []
+  },
+  {
+    "slug": "local-detector",
+    "title": "Which local detector decides whether anything is happening?",
+    "question": "Which free model, running on this computer, finds people and vehicles reliably enough to decide which seconds are worth paying for?",
+    "tested": "16 detectors on the same video, on this Mac with no paid calls. Measured: seconds with a person found (32 clear seconds, 13 of them at night) and false alarms on 13 empty seconds.",
+    "decision": "YOLO26s on 1920 px frames with a low threshold (0.10).",
+    "why": "It found 97% of the person seconds with one false alarm at 46 ms per frame. RT-DETR-x found 100% but is five times slower. Daylight is easy for every model; night infrared is what separates them, and the usual 0.25 threshold is too high for it.",
+    "tables": [
+      {
+        "caption": "Person detection",
+        "columns": [
+          "Detector",
+          "Input size",
+          "Threshold",
+          "ms per frame",
+          "Person seconds found",
+          "Night seconds found (of 13)",
+          "False-alarm seconds"
+        ],
+        "rows": [
+          [
+            "RT-DETR-x",
+            "1280",
+            "0.15",
+            "231",
+            "100%",
+            "13",
+            "1"
+          ],
+          [
+            "D-FINE xlarge",
+            "–",
+            "0.30",
+            "216",
+            "100%",
+            "13",
+            "3"
+          ],
+          [
+            "YOLO26s",
+            "1920",
+            "0.10",
+            "46",
+            "97%",
+            "12",
+            "1"
+          ],
+          [
+            "RF-DETR Small",
+            "–",
+            "0.10",
+            "220",
+            "97%",
+            "12",
+            "4"
+          ],
+          [
+            "RT-DETRv2 r101",
+            "–",
+            "0.10",
+            "237",
+            "97%",
+            "12",
+            "10"
+          ],
+          [
+            "RF-DETR Medium / Large",
+            "–",
+            "0.10",
+            "197 / 107",
+            "100%",
+            "13",
+            "8 / 7"
+          ],
+          [
+            "YOLO26s / m / l",
+            "1280",
+            "0.10",
+            "28 / 49 / 60",
+            "91%",
+            "10",
+            "0"
+          ],
+          [
+            "RF-DETR Large",
+            "–",
+            "0.25",
+            "107",
+            "91%",
+            "10",
+            "0"
+          ],
+          [
+            "YOLO26s",
+            "1280",
+            "0.25",
+            "28",
+            "88%",
+            "9",
+            "0"
+          ],
+          [
+            "YOLOv10x",
+            "–",
+            "0.10",
+            "89",
+            "88%",
+            "9",
+            "0"
+          ],
+          [
+            "YOLO12x, YOLOv9e",
+            "–",
+            "0.10",
+            "162 / 122",
+            "81%",
+            "7",
+            "0 / 1"
+          ],
+          [
+            "YOLO26x",
+            "1280",
+            "0.25",
+            "111",
+            "75%",
+            "5",
+            "0"
+          ],
+          [
+            "YOLO11x",
+            "1280",
+            "0.25",
+            "110",
+            "69%",
+            "4",
+            "0"
+          ],
+          [
+            "YOLO26n",
+            "1280",
+            "0.25",
+            "18",
+            "62%",
+            "2",
+            "0"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Bigger YOLO models were not better.",
+      "Licences were deliberately ignored for this comparison.",
+      "In the Rust program the detector takes about 90 ms per frame, slower than the 46 ms measured in Python."
+    ]
+  },
+  {
+    "slug": "naming-objects",
+    "title": "Can a local model name the dumped objects?",
+    "question": "Can a free local model find things by name, such as a mattress, a rubbish pile or a bag on the ground, so the paid model is not needed for that?",
+    "tested": "Text-prompted detectors (OWLv2, Grounding DINO, MM-Grounding-DINO, LLMDet, YOLOE-26) and the local vision-language model Florence-2.",
+    "decision": "No. Naming objects is left to Claude Haiku 5.5.",
+    "why": "No detector found the mattress or the night bag at any setting. Raising sensitivity made them report every object almost everywhere; lowering it removed the real finds too. Florence-2 called the mattress a mailbox and a refrigerator.",
+    "tables": [
+      {
+        "caption": "Text-prompted detection: seconds found of seconds expected (+ false alarms)",
+        "columns": [
+          "Detector",
+          "ms per frame",
+          "Mattress",
+          "Waste pile",
+          "Trolley",
+          "Bag on ground at night"
+        ],
+        "rows": [
+          [
+            "OWLv2 base",
+            "1581",
+            "0/8",
+            "10/10 (+3)",
+            "5/13",
+            "0/5 (+3)"
+          ],
+          [
+            "OWLv2 large",
+            "4100",
+            "0/8",
+            "10/10 (+3)",
+            "6/13",
+            "0/5"
+          ],
+          [
+            "Grounding DINO base",
+            "2555",
+            "0/8 (+5)",
+            "8/10 (+3)",
+            "2/13 (+8)",
+            "0/5 (+3)"
+          ],
+          [
+            "YOLOE-26x",
+            "497",
+            "0/8",
+            "6/10",
+            "1/13",
+            "0/5"
+          ],
+          [
+            "YOLOE-26l",
+            "794",
+            "0/8",
+            "5/10",
+            "1/13",
+            "0/5"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "MM-Grounding-DINO large and LLMDet large produced 10 to 41 false-alarm seconds per prompt at low thresholds and nothing at high ones.",
+      "YOLO-World failed to load. SAM 3.1 (gated weights) and Moondream (needs downloaded code to run, which was blocked) were not tested."
+    ]
+  },
+  {
+    "slug": "activity-gate",
+    "title": "How do we skip seconds where nothing happens?",
+    "question": "Most of a camera's day is empty. What decides, for free, which seconds get described?",
+    "tested": "Pixel-change motion detection, detector-based rules, before/after image comparison and object tracking, on both test videos.",
+    "decision": "A second is active if the detector sees a person or a moving vehicle, or if a large compact area of the picture changes. Everything else is filled in as 'No activity' at no cost.",
+    "why": "Plain pixel change does not work: wind in the trees changes 2 to 5% of pixels, more than a distant walking person (0.3%). The detector ignores foliage. The 'large compact change' rule was added because the departing truck scores only 0.12 to 0.24 with the detector and was being missed.",
+    "tables": [
+      {
+        "caption": "The gate on the street video (467 s)",
+        "columns": [
+          "Measure",
+          "Result"
+        ],
+        "rows": [
+          [
+            "Seconds with real activity",
+            "264"
+          ],
+          [
+            "Active seconds the gate missed",
+            "0"
+          ],
+          [
+            "Seconds sent to the model",
+            "372"
+          ],
+          [
+            "Idle seconds still paid for",
+            "about 105"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Parked cars are ignored: a vehicle in view when a clip starts, or standing still for 20 s, does not count.",
+      "A weak person detection counts only if a similar one was nearby a moment earlier and has moved.",
+      "The roughly 105 extra seconds are mostly padding around events and distant vehicles.",
+      "Tracking one person across frames was unreliable (5 to 11 identities for one person) and is not used.",
+      "Comparing the scene before and after found the night bag exactly, but in windy daylight it returned about 29 regions; it is not used."
+    ]
+  },
+  {
+    "slug": "events",
+    "title": "One model call per second, or one per event?",
+    "question": "Does grouping active seconds into events, with one model call each, keep the quality while cutting the cost?",
+    "tested": "The same video described per second (54 calls) and per event (4 calls, one frame per second inside each call).",
+    "decision": "One call per event.",
+    "why": "It cost $0.017 instead of $0.064 and took a quarter of the time. Quality dropped at first (83 to 91% against 94%), and later prompt and gate work brought it back to the mid-90s.",
+    "tables": [
+      {
+        "caption": "Fly-tipping video, two runs of the event version",
+        "columns": [
+          "Measure",
+          "Per second",
+          "Per event"
+        ],
+        "rows": [
+          [
+            "Model calls",
+            "54",
+            "4"
+          ],
+          [
+            "Facts found",
+            "94%",
+            "83% and 91%"
+          ],
+          [
+            "Timestamp / camera name / lighting",
+            "96% / 96% / 100%",
+            "98% / 91% / 100%"
+          ],
+          [
+            "Cost for the video",
+            "$0.064",
+            "$0.017"
+          ],
+          [
+            "Model time",
+            "about 280 s",
+            "55 to 71 s"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "This test video is a highlights reel, so the gate kept 44 of 52 seconds. The saving shown comes only from batching; on a normal camera the gate should remove most seconds as well, which has not been measured on long idle footage."
+    ]
+  },
+  {
+    "slug": "rust",
+    "title": "Python or Rust?",
+    "question": "Does rewriting the pipeline in Rust keep the results and make it faster?",
+    "tested": "The Python event pipeline and the Rust port on the same video.",
+    "decision": "Rust is the main program. Python stays for scoring and benchmarks.",
+    "why": "Same shots and events, same quality, and less than half the total time, mainly because events are described at the same time instead of one after another.",
+    "tables": [
+      {
+        "caption": "Fly-tipping video",
+        "columns": [
+          "Measure",
+          "Python",
+          "Rust"
+        ],
+        "rows": [
+          [
+            "Events",
+            "4, covering 44 seconds",
+            "4, covering 44 seconds"
+          ],
+          [
+            "Facts found",
+            "83% and 91%",
+            "86%"
+          ],
+          [
+            "Timestamp / camera / lighting",
+            "98% / 91% / 100%",
+            "98% / 91% / 100%"
+          ],
+          [
+            "Total time",
+            "about 100 s",
+            "43.5 s"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "A lesson from the port: the order of fields in the answer format matters. When 'left behind' came before the per-second entries, the model returned it empty for every event."
+    ]
+  },
+  {
+    "slug": "cut-detection",
+    "title": "How are cuts between recordings found?",
+    "question": "A video can contain several recordings one after another. Which setting finds the cuts without splitting one recording into pieces?",
+    "tested": "ffmpeg scene-score thresholds 0.2, 0.3 and 0.45 on both videos.",
+    "decision": "Threshold 0.3, as a compromise. This is a known weak point.",
+    "why": "No single setting is right for both videos. 0.45 finds exactly the 3 real cuts in the fly-tipping video but only 3 of 20 in the street video; 0.2 finds all 20 there but adds about 12 false cuts where the first video's camera pans in steps.",
+    "tables": [
+      {
+        "caption": "Cuts found",
+        "columns": [
+          "Threshold",
+          "Fly-tipping video (3 real cuts)",
+          "Street video (20 real cuts)"
+        ],
+        "rows": [
+          [
+            "0.45",
+            "3, all correct",
+            "3 of 20"
+          ],
+          [
+            "0.3 (used)",
+            "8 shots: the pan is split",
+            "17 of 20"
+          ],
+          [
+            "0.2",
+            "about 12 false cuts",
+            "20 of 20"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Checking candidates by comparing the pictures under a shift did not separate pan jumps from cuts between similar views."
+    ]
+  },
+  {
+    "slug": "accuracy",
+    "title": "How accurate is the finished pipeline?",
+    "question": "With all of the above in place, how many of the expected facts does the Rust pipeline report?",
+    "tested": "Ten full runs with Claude Haiku 5.5: seven on the fly-tipping video (21 facts) and three on the street video (44 facts).",
+    "decision": "Good enough to use: about 95% on the first video and 98% on the second, with no active second missed.",
+    "why": "The misses are wording, not structure: every run produced the same shots, events and seconds. What varies is whether the model mentions the night bag in every second and whether it reports the mattress as left behind.",
+    "tables": [
+      {
+        "caption": "Facts found per run",
+        "columns": [
+          "Video",
+          "Runs",
+          "Facts found in each run",
+          "Average",
+          "Model calls",
+          "Time",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "Fly-tipping, 49 s",
+            "7",
+            "87.3%, 91.3%, 95.2%, 95.7%, 97.6%, 98.8%, 100%",
+            "95.1%",
+            "8",
+            "about 53 s",
+            "$0.023"
+          ],
+          [
+            "Street camera, 467 s",
+            "3",
+            "97.4%, 98.0%, 99.2%",
+            "98.2%",
+            "30",
+            "about 340 s",
+            "about $0.15"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Run-to-run spread on the first video is about 13 points, so a single run says little.",
+      "This is not an independent measurement: both ground truths were written by the same model family from the same frames, and the fact lists were adjusted while reading model output.",
+      "The street video's ground truth is at segment level (who passes and when), and its timestamp score (76%) is not meaningful because the small burned-in date was not transcribed."
+    ]
+  },
+  {
+    "slug": "question-model",
+    "title": "Which model answers the questions?",
+    "question": "Answering is a text-only task over the stored timeline. Does it need the same model as describing, or will a cheaper one do?",
+    "tested": "Six models, the same six questions (three per video, one of them about something that is not in the video), judged by reading the answers.",
+    "decision": "Still Claude Haiku 5.5, the original default. Switching is an open decision.",
+    "why": "All six models answered all six questions correctly, so a cheaper one would do. Gemma 4 26B and GPT-OSS 120B cost about half as much per question. The saving is small in absolute terms (about $0.0017 per question) because most of the cost is the timeline text sent with every question, not the model's answer.",
+    "tables": [
+      {
+        "caption": "Six questions per model",
+        "columns": [
+          "Model",
+          "Correct answers",
+          "Seconds per question",
+          "Cost per question",
+          "Remarks"
+        ],
+        "rows": [
+          [
+            "Claude Haiku 5.5",
+            "6 of 6",
+            "3.6",
+            "$0.0036",
+            "Most careful: says when the timeline does not show who brought an object"
+          ],
+          [
+            "Gemma 4 26B",
+            "6 of 6",
+            "3.1",
+            "$0.0019",
+            "Shorter answers, fewer time ranges"
+          ],
+          [
+            "GPT-OSS 120B",
+            "6 of 6",
+            "5.0",
+            "$0.0019",
+            "Cited unrelated time ranges for the 'not in the video' question"
+          ],
+          [
+            "GLM 5.3 Flash",
+            "6 of 6",
+            "6.2",
+            "$0.0019",
+            "Detailed; one answer took 24 s"
+          ],
+          [
+            "GPT-5 Nano",
+            "6 of 6",
+            "19.9",
+            "$0.0019",
+            "Slow"
+          ],
+          [
+            "DeepSeek V4.1 Flash",
+            "6 of 6",
+            "5.5",
+            "$0.0042",
+            "Cost more than Claude Haiku 5.5 here"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Only six questions, one run each, judged by reading: enough to show cheaper models work, not enough to rank them.",
+      "The dog-walker count ranged from 5 to 7 between models, depending on whether a cyclist and two joggers with a dog count as walking it.",
+      "Change the model with --ask-model when starting the server."
+    ]
+  }
+]

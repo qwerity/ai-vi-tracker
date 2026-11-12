@@ -10,7 +10,7 @@ use tokio::io::AsyncWriteExt;
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 use vit_ask::{Answer, answer_question, gather_context};
-use vit_store::{TimelineRow, Video};
+use vit_store::{Investigation, TimelineRow, UsageEntry, UsageKind, Video};
 
 use crate::AppState;
 use crate::error::ApiError;
@@ -29,6 +29,8 @@ pub fn router(state: AppState) -> Router {
         .route("/api/videos/{id}/timeline", get(get_timeline))
         .route("/api/videos/{id}/file", get(get_file))
         .route("/api/videos/{id}/ask", post(ask))
+        .route("/api/usage", get(crate::usage::get_usage))
+        .route("/api/investigations", get(list_investigations))
         .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
         .with_state(state)
 }
@@ -44,6 +46,10 @@ where
 
 async fn list_videos(State(state): State<AppState>) -> Result<Json<Vec<Video>>, ApiError> {
     Ok(Json(blocking(move || state.store.videos()).await?))
+}
+
+async fn list_investigations(State(state): State<AppState>) -> Result<Json<Vec<Investigation>>, ApiError> {
+    Ok(Json(blocking(move || state.store.investigations()).await?))
 }
 
 /// Returns the lower-case extension if the file name looks like a video.
@@ -161,9 +167,28 @@ async fn ask(
     Path(id): Path<String>,
     Json(request): Json<AskRequest>,
 ) -> Result<Json<Answer>, ApiError> {
-    let (store, question) = (state.store.clone(), request.question.clone());
-    let context = blocking(move || gather_context(&store, &id, &question)).await?;
-    Ok(Json(answer_question(&state.ask, &context, &request.question).await?))
+    let (store, question, video_id) = (state.store.clone(), request.question.clone(), id.clone());
+    let context = blocking(move || gather_context(&store, &video_id, &question)).await?;
+    let _metered = state.ask_meter.lock().await;
+    let (started, before) = (std::time::Instant::now(), state.ask.usage());
+    let answer = answer_question(&state.ask, &context, &request.question).await?;
+    let used = state.ask.usage().since(before);
+    let entry = UsageEntry {
+        kind: UsageKind::Question,
+        step: request.question.trim().chars().take(200).collect(),
+        tool: state.ask.model().to_owned(),
+        seconds: started.elapsed().as_secs_f64(),
+        calls: used.calls,
+        input_tokens: used.input_tokens,
+        output_tokens: used.output_tokens,
+        cost_micros: used.cost_micros,
+    };
+    let store = state.store.clone();
+    // The answer is still returned if its usage cannot be recorded.
+    if let Err(error) = blocking(move || store.record_usage(&id, &[entry])).await {
+        tracing::error!(?error, "could not record the question's usage");
+    }
+    Ok(Json(answer))
 }
 
 #[cfg(test)]

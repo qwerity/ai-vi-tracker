@@ -3,15 +3,15 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 use vit_core::{SecondUnit, Shot};
 use vit_detect::{DetectError, YoloDetector, YoloOptions};
 use vit_events::{Event, EventOptions, build_events, gate_units};
-use vit_llm::{ChatClient, DescribedEvent, LlmError, describe_event, expand_records};
-use vit_store::{Store, StoreError, StoredEvent, Timeline, TimelineRow};
+use vit_llm::{ChatClient, DescribedEvent, LlmError, Usage, describe_event, expand_records};
+use vit_store::{Store, StoreError, StoredEvent, Timeline, TimelineRow, UsageEntry, UsageKind};
 use vit_video::{PrepareOptions, VideoError, VideoInfo, prepare_units, unit_motion};
 
 /// Errors from processing a video.
@@ -55,6 +55,13 @@ impl PipelineConfig {
     }
 }
 
+/// Step names, in the order the pipeline runs them; also shown as progress.
+pub const STEP_SAMPLE: &str = "Sampling frames";
+pub const STEP_DETECT: &str = "Detecting activity";
+pub const STEP_DESCRIBE: &str = "Describing events";
+pub const STEP_TIMELINE: &str = "Building timeline";
+pub const STEP_SAVE: &str = "Saving timeline";
+
 /// The result of processing one video.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Processed {
@@ -62,6 +69,22 @@ pub struct Processed {
     pub shots: Vec<Shot>,
     pub rows: Vec<TimelineRow>,
     pub events: Vec<StoredEvent>,
+    /// Time, tokens and cost of each step, in the order they ran.
+    pub steps: Vec<UsageEntry>,
+}
+
+/// A usage entry for a processing step; `usage` is zero for steps that run locally.
+fn step(name: &str, tool: &str, started: Instant, usage: Usage) -> UsageEntry {
+    UsageEntry {
+        kind: UsageKind::Process,
+        step: name.to_owned(),
+        tool: tool.to_owned(),
+        seconds: started.elapsed().as_secs_f64(),
+        calls: usage.calls,
+        input_tokens: usage.input_tokens,
+        output_tokens: usage.output_tokens,
+        cost_micros: usage.cost_micros,
+    }
 }
 
 impl Processed {
@@ -172,22 +195,33 @@ pub async fn process_video(
     config: Arc<PipelineConfig>,
     progress: impl Fn(&str) + Send + Sync,
 ) -> Result<Processed, PipelineError> {
-    progress("Sampling frames");
+    let mut steps = Vec::with_capacity(5);
+    let detector_name =
+        config.detector_model.file_stem().and_then(|name| name.to_str()).unwrap_or("detector").to_owned();
+
+    progress(STEP_SAMPLE);
+    let started = Instant::now();
     let (video_path, frames_dir, options) = (video.to_owned(), work_dir.join("frames"), config.prepare);
     let (info, units) =
         tokio::task::spawn_blocking(move || prepare_units(&video_path, &frames_dir, options)).await??;
     let units = Arc::new(units);
+    steps.push(step(STEP_SAMPLE, "ffmpeg", started, Usage::default()));
 
-    progress("Detecting activity");
+    progress(STEP_DETECT);
+    let started = Instant::now();
     let (gate_config, gate_units_list) = (Arc::clone(&config), Arc::clone(&units));
     let (events, camera_moved) =
         tokio::task::spawn_blocking(move || gate(&gate_config, &gate_units_list)).await??;
     let camera_moved = Arc::new(camera_moved);
+    steps.push(step(STEP_DETECT, &detector_name, started, Usage::default()));
 
     progress(&format!("Describing {} events", events.len()));
+    let (started, before) = (Instant::now(), client.usage());
     let described = describe_all(&client, &units, &camera_moved, events, config.concurrency).await?;
+    steps.push(step(STEP_DESCRIBE, client.model(), started, client.usage().since(before)));
 
-    progress("Building timeline");
+    progress(STEP_TIMELINE);
+    let started = Instant::now();
     let records = expand_records(&units, &described, &camera_moved, client.model())?;
     let mut in_event = vec![false; units.len()];
     for index in described.iter().flat_map(|item| &item.event.units) {
@@ -197,18 +231,29 @@ pub async fn process_video(
     }
     let rows =
         records.into_iter().zip(in_event).map(|(record, active)| TimelineRow { record, active }).collect();
-    Ok(Processed { info, shots: distinct_shots(&units), rows, events: stored_events(&units, &described) })
+    steps.push(step(STEP_TIMELINE, "local", started, Usage::default()));
+    Ok(Processed {
+        info,
+        shots: distinct_shots(&units),
+        rows,
+        events: stored_events(&units, &described),
+        steps,
+    })
 }
 
-/// Saves a processed video's timeline to the knowledge base.
+/// Saves a processed video's timeline and the usage of each step to the knowledge base.
 ///
 /// This is blocking; call it off the async runtime.
 ///
 /// # Errors
 /// Returns [`PipelineError::Store`] if the video is unknown or the write fails.
 pub fn store_processed(store: &Store, video_id: &str, processed: &Processed) -> Result<(), PipelineError> {
+    let started = Instant::now();
     let timeline = Timeline { shots: &processed.shots, events: &processed.events, rows: &processed.rows };
-    Ok(store.save_timeline(video_id, processed.info.duration, &timeline)?)
+    store.save_timeline(video_id, processed.info.duration, &timeline)?;
+    let mut steps = processed.steps.clone();
+    steps.push(step(STEP_SAVE, "sqlite", started, Usage::default()));
+    Ok(store.record_usage(video_id, &steps)?)
 }
 
 #[cfg(test)]

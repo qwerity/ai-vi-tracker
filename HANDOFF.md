@@ -1,14 +1,27 @@
 # ai-vi-tracker — handoff
 
-State as of 2026-11-11. Everything below was measured on one 49-second test video, one run per
-configuration, with a keyword-based scorer. Treat rankings as first indications; score gaps
-under about 15 points are within run-to-run noise.
+State as of 2026-11-12. This file covers the goal, the fixtures, the code and what is left to
+do. The test results and the reasons for each choice are no longer here: see "Investigations"
+below.
 
 ## Goal
 
 Understand what happens in each second of CCTV / webcam footage and store it as a knowledge
 base that an LLM can later search ("find whatever I am interested in"). The target is live
 recorded webcam streams, so the per-second cost must be low.
+
+## Investigations (what was tested and what was chosen)
+
+Moved out of this file. They are written in `crates/store/investigations.json`, copied into
+the `investigations` table of the database each time it is opened, and shown on the
+"Investigations" page of the web UI (`/#investigations`, or `GET /api/investigations`).
+Twelve entries: describer model, frame size, whole video against frames, taggers, local
+detector, naming objects locally, the activity gate, per-second against per-event calls,
+Python against Rust, cut detection, accuracy of the finished pipeline, and the model that
+answers questions. To add or correct one, edit the JSON file and rebuild.
+
+Measured usage (time and cost of every step and question, per video) is on the "Workflow &
+usage" page.
 
 ## Decisions made by the user
 
@@ -100,88 +113,6 @@ Model outputs are in `out/` (git-ignored, about 1 GB): `runs/` (768 px), `runs_1
 | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, `OPENAI_API_KEY` | direct access | set, not used yet |
 | `META_API_KEY` | Meta direct (SAM 3.1) | empty; Muse Ember works through OpenRouter |
 
-## Results: frame by frame, 1920 px frames, 3 frames per second
-
-"Cost per camera-day" assumes every second is described (no motion gating).
-
-| Model | Facts found | Seconds per call | Cost per camera-day |
-|---|---|---|---|
-| Claude Haiku 5.5 | 94% | 5.2 | ~$102 |
-| Muse Ember | 80% | 6.0 | ~$123 |
-| GPT-6 Luna | 74% | 7.8 | ~$81 |
-| Gemini 3.5 Flash-Lite | 71% | 3.3 | ~$149 |
-| GLM 5.3 Flash | 71% | 10.9 | ~$31 |
-| Gemini 2.5 Flash-Lite | 67% | 2.2 | ~$19 |
-| Gemini 3.8 Flash | 67% | 8.6 | ~$457 |
-| GPT-5 Nano | 66% | 31.1 | ~$173 |
-| MiniMax M3.1 Flash | 62% | 5.0 | ~$123 |
-| Gemini 3.1 Flash-Lite | 61% | 3.0 | ~$111 |
-| Qwen3.6 35B (reasoning off) | 61% | 5.6 | ~$75 |
-| Gemma 4 26B | 57% | 5.7 | ~$11 |
-| Kimi K2.6 | 57% | 40.0 | ~$1,611 |
-| Qwen3.5 9B | incomplete (23 of 54), very slow provider | — | — |
-
-At 768 px only: Grok 4.3 56% (~$402/day; ~$246 with reasoning off), Qwen3.7 Flash incomplete
-(rate-limited on OpenRouter's shared Alibaba quota).
-
-## Results: Claude Haiku 5.5 across quality
-
-| Source | Frame width | Facts found | Cost per camera-day |
-|---|---|---|---|
-| 1080p | 1920 | 94% | ~$102 |
-| 1080p | 1280 | 83% | ~$64 |
-| 1080p | 768 | 74% | ~$47 |
-| 720p (both bitrates) | 1280 | 77% | ~$65 |
-| 540p 1416k / 771k | 960 | 60% / 80% | ~$52 |
-| 360p | 640 | 67% | ~$44 |
-
-Resolution matters, bitrate does not (within noise). Only the 1920 px run named the mattress.
-
-## Results: whole video in one call
-
-| Model | Facts found | Cost per camera-day | Frame-by-frame for comparison |
-|---|---|---|---|
-| Muse Ember | 82% | ~$13 | 80%, ~$123 |
-| Gemini 3.8 Flash | 75% | ~$64 | 67%, ~$457 |
-| Gemini 3.5 Flash-Lite | 55% | ~$41 | 71% |
-| Gemini 2.5 Flash-Lite | 52% | ~$8 | 67% |
-| MiniMax M3.1 Flash | 49% | ~$11 | 62% |
-| Qwen3.6 35B | 48% | ~$17 | 61% |
-| Gemini 3.1 Flash-Lite | 32% | ~$19 | 61% |
-
-About two minutes per 49-second clip. All missed the night-time bag and the camera pan.
-GLM 5.3 Flash returned an empty reply; Claude Haiku 5.5 and GPT-6 Luna do not accept video.
-Google AI Studio rejects request bodies over 20 MB.
-
-## Results: taggers (768 px)
-
-| | Levanto Sage2 | Cloudflare Clef-omni |
-|---|---|---|
-| Night infrared flag | all correct | all correct |
-| Person present, daylight | correct | correct |
-| Person present, night (13 clear seconds) | 7 found | 2 found, 3 unsure |
-| Vehicle present | yes almost always (background cars) | only while the truck is there |
-| Dumping rubbish | missed all three incidents | missed all three |
-| Cost per camera-day | ~$6 | ~$20 |
-
-Sage took over five minutes for 54 calls (not timed per call). One Clef-omni call took 0.9 s.
-
-## Findings
-
-1. **Best describer: Claude Haiku 5.5 on full 1080p frames.** The only setup that caught every
-   key event, including the night-time bag.
-2. **Frame size is the main quality lever.** It lifted Haiku 74→94%, Muse Ember 65→80%, GPT-6
-   Luna 53→74%. Gemini ignores it (same token count at any size).
-3. **Cost comes from how many seconds are described, not from frame size.** Motion gating to 5%
-   of seconds would put Haiku at about $5 per camera-day.
-4. **Muse Ember on whole clips is the cheap alternative:** same quality as its frame run at
-   about a ninth of the cost.
-5. **Reasoning overhead:** Qwen3.6 and Grok get 3–5x faster with `--no-reasoning` at no quality
-   loss. Muse Ember and GLM 5.3 Flash refuse to disable it.
-6. **Gemini 2.5 Flash-Lite hallucinates** (a peacock, a dog, an invented timestamp).
-7. **Models rarely fill `environment_change`** except Haiku.
-8. **Model selection was not systematic** — user-named vendors plus one third-party price list.
-
 ## Known issues
 
 - The cut detector splits the continuous panning clip (10–26 s) into five shots.
@@ -206,100 +137,6 @@ full-detail crops, keeping Muse Ember whole-clip in the comparison; then step 3.
 Privacy: the footage shows identifiable people. Descriptions use appearance only; no face
 recognition. The Muse Spark "contributor" tier was excluded because Meta trains on inputs.
 
-## Local computer vision benchmark (run on the M4 Pro, no API calls)
-
-Setup: `uv run --group cv ...` (Ultralytics 8.4.210, torch 2.15 with MPS, transformers).
-Scripts: `scripts/cv_bench.py`, `cv_openvocab.py`, `cv_motion.py`, `cv_track.py`. Frames at
-10 fps are cached in `out/cv/frames`, detections in `out/cv/dets` and `out/cv/ov`. Licences
-were deliberately ignored for this comparison.
-
-### Person detection (per-second recall on 32 clear seconds; false alarms on 13 empty seconds)
-
-| Detector | Input size | Threshold | ms per frame | Person seconds found | Night seconds found (of 13) | False-alarm seconds |
-|---|---|---|---|---|---|---|
-| RT-DETR-x | 1280 | 0.10 | 231 | 100% | 13 | 2 |
-| YOLO26s | 1920 | 0.10 | 46 | 97% | 12 | 1 |
-| YOLO26s / m / l | 1280 | 0.10 | 28 / 49 / 60 | 91% | 10 | 0 |
-| YOLO26s | 1280 | 0.25 | 28 | 88% | 9 | 0 |
-| YOLO26x | 1280 | 0.25 | 111 | 75% | 5 | 0 |
-| YOLO11x | 1280 | 0.25 | 110 | 69% | 4 | 0 |
-| YOLO26n | 1280 | 0.25 | 18 | 62% | 2 | 0 |
-
-Daylight is solved by every model (14 of 14, 4 of 4). Night infrared is the only
-differentiator. Bigger YOLO models were not better. The default 0.25 threshold is too high
-for night footage.
-
-### Text-prompted detection (2 fps, threshold 0.15; found / expected seconds, + false alarms)
-
-| Detector | ms per frame | Mattress | Waste / rubbish pile | Trolley | Bag on ground at night |
-|---|---|---|---|---|---|
-| OWLv2 base | 1581 | 0/8 | 10/10 (+3) | 5/13 | 0/5 (+3) |
-| Grounding DINO base | 2555 | 0/8 (+5) | 8/10 (+3) | 2/13 (+8) | 0/5 (+3) |
-| YOLOE-26x | 497 | 0/8 | 6/10 | 1/13 | 0/5 |
-| YOLOE-26l | 794 | 0/8 | 5/10 | 1/13 | 0/5 |
-
-No detector found the mattress or the night bag at any threshold. YOLO-World failed to load
-(certificate error downloading its text encoder). SAM 3.1 was not tested (gated weights).
-
-### Motion gating, left objects, tracking
-
-- **Pixel-change motion gating does not work on this footage.** Wind in the foliage changes
-  2–5% of pixels in idle daytime seconds, more than a distant walking person (about 0.3%)
-  and far more than the night person (under 0.3%). Gate on detector output instead.
-- **Before/after comparison found the night bag exactly** (plus the departing person), using
-  a median image of 27–31 s against 39.5–41 s. Overlay: `out/cv/left/night_bag.jpg`. In
-  windy daylight the same method returns about 29 regions, so it needs the vegetation masked.
-- **The camera pan is stepwise**, not smooth: median shift is near zero with jumps, which is
-  why the cut detector splits that clip into five shots.
-- **Tracking is weak with default settings.** One person received 5 ids (BoT-SORT) or 7
-  (ByteTrack) across the panning clip with YOLO26s, and 11 with RT-DETR-x. At night only
-  28–68 of 125 frames carried a track. BoT-SORT was slightly better than ByteTrack.
-
-### Recommended local tier from these results
-
-1. YOLO26s at 1920 px, threshold 0.10, as the always-on gate and person/vehicle detector.
-2. RT-DETR-x as a second opinion on night seconds where YOLO26s is unsure.
-3. Before/after median comparison for left-behind objects, with vegetation masked.
-4. BoT-SORT, with thresholds tuned for low-confidence detections (not done yet).
-5. Leave naming of objects (mattress, bag, waste) to the language model on full-detail crops.
-
-### Second round of local models (same scoring)
-
-Person detection, best threshold found for each:
-
-| Detector | Threshold | ms per frame | Person seconds found | Night seconds (of 13) | False-alarm seconds (of 13) |
-|---|---|---|---|---|---|
-| RT-DETR-x (Ultralytics) | 0.15 | 231 | 100% | 13 | 1 |
-| D-FINE xlarge | 0.30 | 216 | 100% | 13 | 3 |
-| RF-DETR Large | 0.25 | 107 | 91% | 10 | 0 |
-| RF-DETR Small | 0.10 | 220 | 97% | 12 | 4 |
-| RF-DETR Medium / Large | 0.10 | 197 / 107 | 100% | 13 | 8 / 7 |
-| RT-DETRv2 r101 | 0.10 | 237 | 97% | 12 | 10 |
-| YOLOv10x | 0.10 | 89 | 88% | 9 | 0 |
-| YOLO12x, YOLOv9e | 0.10 | 162 / 122 | 81% | 7 | 0 / 1 |
-
-RT-DETR-x at 0.15 is the most accurate; YOLO26s at 1920 px and 0.10 (97%, 1 false alarm,
-46 ms) remains the best speed/accuracy trade. RF-DETR timings are unoptimised (the library
-warned that its inference mode was not enabled).
-
-Text-prompted detectors, threshold 0.15: OWLv2 large (4.1 s per frame) was no better than
-OWLv2 base: mattress 0/8, waste pile 10/10 (+3 false), trolley 6/13, night bag 0/5.
-Grounding DINO tiny flagged every prompt almost everywhere (41 false-alarm seconds for
-"mattress"), so its hits are meaningless. MM-Grounding-DINO large (8.0 s per frame) and
-LLMDet large (4.5 s per frame) behaved the same way: at 0.15–0.3 they "find" everything but
-with 10–41 false-alarm seconds per prompt, and at 0.5 the false alarms go and so do the
-finds (mattress 1/8 and 0/8, night bag 0/5). No threshold separates real objects from
-empty scenes. The one partial exception is Grounding DINO tiny at 0.5: night bag 5/5 with
-1 false alarm, but mattress 3/8 and 32 false-alarm seconds for the trolley.
-
-Florence-2 large (local vision-language model): on whole frames it missed the mattress, the
-night bag and the pale bag and invented text ("3 bedroom house for rent"). On tight crops it
-named the waste pile ("a pile of trash on the ground") but called the mattress a mailbox and
-a refrigerator. Not usable for naming objects here.
-
-Moondream was not run: it needs `trust_remote_code`, and the session's safety check blocked
-executing downloaded model code. SAM 3.1 still untested (gated weights).
-
 ## Event-based pipeline (built and measured)
 
 Command: `uv run --group cv --env-file .env vi-tracker events VIDEO`
@@ -315,29 +152,10 @@ before and 2 s after. Each event is one model call with one full-size frame per 
 record with the setting, an extrapolated timestamp, and whatever the previous event left
 behind. The first second after each cut is marked deterministically.
 
-Result on fixture 1 (two runs):
-
-| | Per second, 1920 px | Event-based |
-|---|---|---|
-| Model calls | 54 | 4 |
-| Facts found | 94% | 83% and 91% |
-| Timestamp / camera name / lighting | 96% / 96% / 100% | 98% / 91% / 100% |
-| Cost for the video | $0.064 | $0.017 |
-| Model time | about 280 s | 55–71 s |
-
-`left_behind` named the waste pile, the night bag and the mattress in both runs, and the
-daytime pale bag in one of two. Remaining misses: the camera pan is not reported, and the
-night person's bag is mentioned in only part of the walk.
-
 Other changes made alongside: the cut threshold 0.45 yields exactly the three real cuts on
 every fixture (0.3 also fires on the camera's pan jumps); the scorer now pairs records by
 second and time overlap instead of shot index; `ChatDescriber.complete()` is the shared
 request method. 54 tests pass.
-
-Caveat on cost: this video is a highlights compilation, so the gate kept 44 of 52 seconds.
-The saving shown (about 3.7x) comes only from batching an event into one call. On a normal
-camera the gate should remove most seconds as well; that has not been measured because we
-have no long, mostly idle footage.
 
 ## Rust implementation and web UI (current main path)
 
@@ -347,20 +165,6 @@ Python code stays in place as the reference implementation and for scoring and b
 (a move into `python/` was attempted and declined by the permission system).
 
 Run: `./target/release/vi-tracker serve` then open http://127.0.0.1:8080.
-
-Verified on fixture 1 (1080p):
-
-| | Python event pipeline | Rust |
-|---|---|---|
-| Units and shots | 52 units, 4 shots | identical layout |
-| Events | 4, covering 44 units | 4, covering 44 units |
-| Facts found (Python scorer) | 83% and 91% | 86% |
-| Timestamp / camera / lighting | 98% / 91% / 100% | 98% / 91% / 100% |
-| Total time | about 100 s (gate about 30 s, model 55–71 s) | 43.5 s (frames 3 s, gate 23 s, model 18 s) |
-
-The Rust version is faster mainly because the four events are described concurrently. Its
-detector step is slower per frame than Python's (ONNX Runtime with CoreML, about 90 ms a
-frame including JPEG decode, against 46 ms for PyTorch on the GPU).
 
 Things learned in the port:
 
@@ -395,15 +199,6 @@ frame per second at 480 px, so it is segment level (who or what passes, and when
 detail; the small burned-in date was not transcribed, so timestamp accuracy is not meaningful
 for this video.
 
-### Results with the current Rust pipeline (Claude Haiku 5.5, scored by `scripts/score_runs.py`)
-
-| Video | Runs | Facts found | Active seconds missed by the gate | Seconds described | Model calls | Time |
-|---|---|---|---|---|---|---|
-| 1 (fly-tipping, 49 s) | 4 | 95.2%, 97.6%, 98.8%, 100% | n/a (no idle seconds in its ground truth) | 46 of 50 | 8 | 53 s |
-| 2 (street, 467 s) | 2 | 98.0%, 99.2% | 0 of 264 | 372 of 468 | 30 | 334 s |
-
-Cost for video 2: about 1.06M input and 0.08M output tokens, roughly $0.15.
-
 ### What changed to get there
 
 - **Prompt:** every entry must stand on its own (who is present, what they carry, push or
@@ -421,25 +216,6 @@ Cost for video 2: about 1.06M input and 0.08M output tokens, roughly $0.15.
   ignoring wind in foliage (which changes up to 10% of pixels but never a compact block).
 - **Fact lists corrected** where they were stricter than the footage: stepwise pan, ±1 s
   windows on the night clip, synonyms for the cabinet, "man and woman" for two people.
-
-### Things that did not work or are still weak
-
-- **Cut detection does not generalise.** Threshold 0.45 gives exactly the 3 real cuts on
-  video 1 but only 3 of 20 on video 2; 0.2 gives all 20 on video 2 but about 12 false cuts on
-  video 1's stepping pan. The default is now 0.3 (8 shots on video 1, 17 of 20 on video 2).
-  Verifying candidates by pixel difference under a shift does not separate pan jumps from
-  cuts between similar views (both land at a mean difference of 17–26).
-- **The gate still keeps about 105 idle seconds on video 2** (372 described against 264
-  active). Most is padding and gap bridging; some are distant vehicles the ground truth
-  ignores.
-- **Run-to-run spread is about 13 points** on video 1: seven runs of the same build gave
-  87.3%, 91.3%, 95.2%, 95.7%, 97.6%, 98.8% and 100%. Rows, shots and events were identical;
-  only the model's wording differed (mostly the night bag and whether the mattress is
-  reported as left behind).
-- **Both ground truths were written by the same model family that is being scored**, from
-  the same frames, and the fact patterns were tuned while looking at model output. The
-  numbers show the pipeline reports what the ground truth contains; they are not an
-  independent accuracy measurement.
 
 ### Cleanup pass (four parallel reviews: reuse, simplification, efficiency, altitude)
 
