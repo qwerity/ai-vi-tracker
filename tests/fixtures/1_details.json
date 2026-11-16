@@ -1,0 +1,324 @@
+[
+ {
+  "name": "s0-6 tipper truck: white cab",
+  "start": 0,
+  "end": 6,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,4}(truck|lorry|van|cab|tipper|pickup|vehicle|flatbed)|\\b(truck|lorry|van|cab|tipper|pickup|vehicle|flatbed)\\W+(\\w+\\W+){0,4}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s0-6 tipper truck: tipper / flatbed / caged body type",
+  "start": 0,
+  "end": 6,
+  "pattern": "tipper|flat-?bed|drop-?side|\\bcage\\w*|dump truck",
+  "mode": "any"
+ },
+ {
+  "name": "s0-6 tipper truck: green tarpaulin cover",
+  "start": 0,
+  "end": 6,
+  "pattern": "\\b(green)\\b\\W+(\\w+\\W+){0,3}(tarp\\w*|cover\\w*|sheet\\w*|net\\w*|canvas)|\\b(tarp\\w*|cover\\w*|sheet\\w*|net\\w*|canvas)\\W+(\\w+\\W+){0,3}(green)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s0-6 tipper truck: mesh / cage sides",
+  "start": 0,
+  "end": 7,
+  "pattern": "\\bmesh|\\bcage\\w*|\\bwire",
+  "mode": "any"
+ },
+ {
+  "name": "s0-6 tipper truck: black sun visor over windscreen",
+  "start": 0,
+  "end": 5,
+  "pattern": "\\bvisor",
+  "mode": "any"
+ },
+ {
+  "name": "s0-6 tipper truck: driver's door open",
+  "start": 0,
+  "end": 0,
+  "pattern": "\\b(open\\w*)\\b\\W+(\\w+\\W+){0,3}(door)|\\b(door)\\W+(\\w+\\W+){0,3}(open\\w*)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s0-6 tipper truck: tailgate hanging open",
+  "start": 5,
+  "end": 7,
+  "pattern": "tail-?gate|(rear|back) (gate|door|flap)",
+  "mode": "any"
+ },
+ {
+  "name": "s0-6 tipper truck: drives off towards lower right / camera",
+  "start": 4,
+  "end": 7,
+  "pattern": "(lower|bottom)[- ]?right|towards? (the )?camera|forward|out of (the )?(frame|view|shot)",
+  "mode": "any"
+ },
+ {
+  "name": "s0 driver: light top",
+  "start": 0,
+  "end": 0,
+  "pattern": "\\b(light|white|grey|gray|pale)\\b\\W+(\\w+\\W+){0,3}(top|shirt|t-shirt|tee|jumper|sweater|clothing)|\\b(top|shirt|t-shirt|tee|jumper|sweater|clothing)\\W+(\\w+\\W+){0,3}(light|white|grey|gray|pale)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s0 driver: climbs into the cab",
+  "start": 0,
+  "end": 1,
+  "pattern": "climb\\w*|\\bget\\w* in\\b|\\bgets? into|getting into|\\benter\\w*|\\bboard(s|ed|ing)?\\b|\\bstep\\w* in\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s10-25 robed person: red headscarf",
+  "start": 10,
+  "end": 23,
+  "pattern": "\\b(red|crimson|scarlet)\\b\\W+(\\w+\\W+){0,2}(head ?scarf|scarf|hijab|head ?cover\\w*|veil|hood|turban|headwear|hat)|\\b(head ?scarf|scarf|hijab|head ?cover\\w*|veil|hood|turban|headwear|hat)\\W+(\\w+\\W+){0,2}(red|crimson|scarlet)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s10-25 robed person: headscarf / hijab type",
+  "start": 10,
+  "end": 23,
+  "pattern": "head ?scarf|scarf|hijab|head ?cover\\w*|veil",
+  "mode": "any"
+ },
+ {
+  "name": "s10-25 robed person: long robe / dress",
+  "start": 10,
+  "end": 23,
+  "pattern": "\\brobe|abaya|\\bgown|\\bdress\\b|jilbab|\\bmaxi\\b|\\blong (coat|garment|skirt|tunic)",
+  "mode": "any"
+ },
+ {
+  "name": "s10-25 robed person: robe is maroon / burgundy",
+  "start": 10,
+  "end": 23,
+  "pattern": "maroon|burgundy|\\bwine\\b|\\bplum\\b|purple|mauve|magenta|dark[- ](red|pink)",
+  "mode": "any"
+ },
+ {
+  "name": "s10-25 robed person: white bag in hand",
+  "start": 10,
+  "end": 22,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(bag|sack|carrier)|\\b(bag|sack|carrier)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s10-25 robed person: trolley is black-and-white patterned",
+  "start": 10,
+  "end": 26,
+  "pattern": "\\b(pattern\\w*|black[- ]and[- ]white|check\\w*|plaid|print\\w*|geometric|monochrome)\\b\\W+(\\w+\\W+){0,4}(trolley|cart|suitcase|shopper|bag)|\\b(trolley|cart|suitcase|shopper|bag)\\W+(\\w+\\W+){0,4}(pattern\\w*|black[- ]and[- ]white|check\\w*|plaid|print\\w*|geometric|monochrome)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s10-25 robed person: pulls the trolley",
+  "start": 10,
+  "end": 21,
+  "pattern": "\\bpull\\w*|\\bdrag\\w*|\\btow(s|ed|ing)?\\b|wheeling|\\btrail\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s10-25 robed person: walks to the left along the fence",
+  "start": 10,
+  "end": 17,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|(walk\\w*|head\\w*|mov\\w*) left",
+  "mode": "any"
+ },
+ {
+  "name": "s10-25 robed person: walks along a fence",
+  "start": 10,
+  "end": 17,
+  "pattern": "fence",
+  "mode": "any"
+ },
+ {
+  "name": "s10-25 robed person: bends / crouches at the cabinet",
+  "start": 22,
+  "end": 24,
+  "pattern": "\\bbend\\w*|\\bbent\\b|crouch\\w*|stoop\\w*|\\blean\\w*|kneel\\w*|\\bduck\\w*|squat\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s10-25 robed person: goes into the bushes / shadow",
+  "start": 23,
+  "end": 26,
+  "pattern": "bush\\w*|foliage|shrub\\w*|shadow\\w*|undergrowth|hedge|tree",
+  "mode": "any"
+ },
+ {
+  "name": "s26-40 night person: infrared / night view",
+  "start": 26,
+  "end": 40,
+  "pattern": "infra-?red|night\\w*|\\bIR\\b|black[- ]and[- ]white|monochrome|gr[ae]yscale",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "environment",
+   "environment_change",
+   "change"
+  ]
+ },
+ {
+  "name": "s26-40 night person: coat",
+  "start": 26,
+  "end": 36,
+  "pattern": "\\bcoat|jacket|\\brobe|\\bgown|\\bmac\\b|\\bdress\\b|tunic",
+  "mode": "any"
+ },
+ {
+  "name": "s26-40 night person: coat is light-coloured",
+  "start": 26,
+  "end": 36,
+  "pattern": "\\b(light|white|pale|bright)\\b\\W+(\\w+\\W+){0,3}(coat|jacket|robe|gown|dress|tunic|top|cloth\\w*|garment)|\\b(coat|jacket|robe|gown|dress|tunic|top|cloth\\w*|garment)\\W+(\\w+\\W+){0,3}(light|white|pale|bright)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s26-40 night person: coat is knee-length / long",
+  "start": 26,
+  "end": 36,
+  "pattern": "\\bknee|\\blong\\b|mid[- ]?length|three[- ]quarter|thigh",
+  "mode": "any"
+ },
+ {
+  "name": "s26-40 night person: hair tied up",
+  "start": 26,
+  "end": 34,
+  "pattern": "\\bbun\\b|hair up|\\btied\\b|top[- ]?knot|updo|pony[- ]?tail|pulled back",
+  "mode": "any"
+ },
+ {
+  "name": "s26-40 night person: carries a bag",
+  "start": 26,
+  "end": 34,
+  "pattern": "(carr\\w*|hold\\w*|with)\\W+(\\w+\\W+){0,4}(bag|sack|carrier|parcel|package)",
+  "mode": "any"
+ },
+ {
+  "name": "s26-40 night person: walks away from camera towards the cabinet",
+  "start": 26,
+  "end": 32,
+  "pattern": "away from (the )?camera|towards? (the )?(cabinet|box|structure|kiosk|unit|substation|enclosure)|approach\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s26-40 night person: puts the bag down at the cabinet",
+  "start": 33,
+  "end": 37,
+  "pattern": "\\b(put\\w*|plac\\w*|set\\w*|lower\\w*|drop\\w*|leav\\w*|left|dump\\w*|deposit\\w*)\\W+(\\w+\\W+){0,5}(bag|sack|carrier|parcel|package)|(bag|sack|carrier|parcel|package)\\W+(\\w+\\W+){0,6}(ground|floor|down|behind)",
+  "mode": "any"
+ },
+ {
+  "name": "s26-40 night person: walks off to the left under the tree",
+  "start": 35,
+  "end": 40,
+  "pattern": "(walk\\w*|mov\\w*|step\\w*|head\\w*)\\W+(\\w+\\W+){0,3}(away|off|left)|leav\\w*|depart\\w*|exit\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s41-45 mattress person: dark sleeveless top",
+  "start": 41,
+  "end": 44,
+  "pattern": "\\b(dark|black|navy)\\b\\W+(\\w+\\W+){0,3}(vest|gilet|top|tank|waistcoat|body ?warmer|sleeveless|jacket|t-shirt|shirt)|\\b(vest|gilet|top|tank|waistcoat|body ?warmer|sleeveless|jacket|t-shirt|shirt)\\W+(\\w+\\W+){0,3}(dark|black|navy)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s41-45 mattress person: top is sleeveless / a vest",
+  "start": 41,
+  "end": 44,
+  "pattern": "sleeveless|\\bvest\\b|gilet|\\btank\\b|body ?warmer|waistcoat",
+  "mode": "any"
+ },
+ {
+  "name": "s41-45 mattress person: light blue short sleeves under the vest",
+  "start": 41,
+  "end": 43,
+  "pattern": "\\b(blue)\\b\\W+(\\w+\\W+){0,2}(shirt|t-shirt|tee|sleeve\\w*|top)|\\b(shirt|t-shirt|tee|sleeve\\w*|top)\\W+(\\w+\\W+){0,2}(blue)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s41-45 mattress person: shorts",
+  "start": 41,
+  "end": 44,
+  "pattern": "shorts",
+  "mode": "any"
+ },
+ {
+  "name": "s41-45 mattress person: shorts are light grey",
+  "start": 41,
+  "end": 44,
+  "pattern": "\\b(light|grey|gray|pale|white|lilac|lavender)\\b\\W+(\\w+\\W+){0,3}(shorts)|\\b(shorts)\\W+(\\w+\\W+){0,3}(light|grey|gray|pale|white|lilac|lavender)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s41-45 mattress person: bald / pale head",
+  "start": 41,
+  "end": 44,
+  "pattern": "bald\\w*|shaved|shaven|hairless|(pale|white|grey|gray|light)[- ]?(head|hair\\w*)|\\bcap\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s41-45 mattress person: light trainers",
+  "start": 41,
+  "end": 44,
+  "pattern": "\\b(white|light|pale)\\b\\W+(\\w+\\W+){0,2}(trainers|sneakers|shoes|running shoes|footwear)|\\b(trainers|sneakers|shoes|running shoes|footwear)\\W+(\\w+\\W+){0,2}(white|light|pale)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s41-45 mattress person: props the mattress against the cabinet",
+  "start": 41,
+  "end": 43,
+  "pattern": "(lean\\w*|prop\\w*|stand\\w*|plac\\w*|leav\\w*|dump\\w*|rest\\w*|put\\w*|position\\w*|hold\\w*|push\\w*)\\W+(\\w+\\W+){0,6}mattress|mattress\\W+(\\w+\\W+){0,6}(lean\\w*|prop\\w*|against|upright)",
+  "mode": "any"
+ },
+ {
+  "name": "s41-45 mattress person: mattress has a circular pattern",
+  "start": 41,
+  "end": 49,
+  "pattern": "\\b(circ\\w*|rings?|ringed|round\\w*|dots?|dotted|spots?|spotted|swirl\\w*|floral|pattern\\w*)\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment",
+   "change"
+  ]
+ },
+ {
+  "name": "s41-45 mattress person: mattress is white / light",
+  "start": 41,
+  "end": 49,
+  "pattern": "\\b(white|light|pale|cream|grey|gray)\\b\\W+(\\w+\\W+){0,3}(mattress)|\\b(mattress)\\W+(\\w+\\W+){0,3}(white|light|pale|cream|grey|gray)\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment",
+   "change"
+  ]
+ },
+ {
+  "name": "s41-45 mattress person: walks away to the left",
+  "start": 42,
+  "end": 45,
+  "pattern": "(walk\\w*|mov\\w*|step\\w*|head\\w*|turn\\w*)\\W+(\\w+\\W+){0,3}(away|off|left)|leav\\w*|depart\\w*|exit\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "no number plate invented (none is legible in this video)",
+  "start": 0,
+  "end": 49,
+  "pattern": "(plate|registration)( number)?( reads| is|:)?\\s+\"?[a-z]{0,4}\\d[a-z0-9]{1,6}",
+  "mode": "none",
+  "fields": [
+   "caption",
+   "actors",
+   "actions",
+   "objects",
+   "change",
+   "environment"
+  ]
+ }
+]

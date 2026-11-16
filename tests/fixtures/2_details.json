@@ -1,0 +1,1748 @@
+[
+ {
+  "name": "s1-3 white crossover: colour white",
+  "start": 1,
+  "end": 3,
+  "pattern": "\\b(white|silver)\\b\\W+(\\w+\\W+){0,3}(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)|\\b(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)\\W+(\\w+\\W+){0,3}(white|silver)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s1-3 white crossover: type crossover / hatchback",
+  "start": 1,
+  "end": 3,
+  "pattern": "hatchback|crossover|suv|estate|wagon",
+  "mode": "any"
+ },
+ {
+  "name": "s1-3 white crossover: left to right",
+  "start": 1,
+  "end": 3,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s1-3 white crossover: roof rails / black wheel-arch cladding",
+  "start": 1,
+  "end": 3,
+  "pattern": "roof[- ]?(rails?|rack|bars?)|cladding|black (trim|arch\\w*|wheel[- ]?arch\\w*|plastic)",
+  "mode": "any"
+ },
+ {
+  "name": "s12-22 hooded man: hoodie with hood up",
+  "start": 12,
+  "end": 22,
+  "pattern": "\\bhood\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s12-22 hooded man: hoodie is dark grey / black",
+  "start": 12,
+  "end": 22,
+  "pattern": "\\b(dark|black|grey|gray|charcoal)\\b\\W+(\\w+\\W+){0,3}(hood\\w*|jacket|sweatshirt|top|jumper|sweater)|\\b(hood\\w*|jacket|sweatshirt|top|jumper|sweater)\\W+(\\w+\\W+){0,3}(dark|black|grey|gray|charcoal)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s12-22 hooded man: baseball cap under the hood",
+  "start": 12,
+  "end": 22,
+  "pattern": "\\bcap\\b|\\bhat\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s12-22 hooded man: glasses",
+  "start": 15,
+  "end": 22,
+  "pattern": "glasses|spectacles|sunglasses|eyewear|shades",
+  "mode": "any"
+ },
+ {
+  "name": "s12-22 hooded man: navy / blue track pants",
+  "start": 12,
+  "end": 22,
+  "pattern": "\\b(navy|blue)\\b\\W+(\\w+\\W+){0,3}(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)|\\b(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)\\W+(\\w+\\W+){0,3}(navy|blue)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s12-22 hooded man: track pants / joggers type",
+  "start": 12,
+  "end": 22,
+  "pattern": "jogg\\w+|sweatpants|track ?(pants|suit)\\w*|tracksuit|bottoms",
+  "mode": "any"
+ },
+ {
+  "name": "s12-22 hooded man: white logo on the thigh (Puma)",
+  "start": 16,
+  "end": 22,
+  "pattern": "puma|\\blogo|emblem",
+  "mode": "any"
+ },
+ {
+  "name": "s12-22 hooded man: hands in pockets",
+  "start": 12,
+  "end": 22,
+  "pattern": "pocket\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s12-22 hooded man: dark trainers with white soles",
+  "start": 16,
+  "end": 22,
+  "pattern": "\\b(dark|navy|black|blue)\\b\\W+(\\w+\\W+){0,3}(trainers|sneakers|shoes|running shoes|footwear)|\\b(trainers|sneakers|shoes|running shoes|footwear)\\W+(\\w+\\W+){0,3}(dark|navy|black|blue)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s12-22 hooded man: walks towards the camera",
+  "start": 12,
+  "end": 22,
+  "pattern": "towards? (the )?camera|approach\\w*|(closer|nearer) to (the )?camera|into the foreground|down the (street|road)|cross\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s0-22 parked black SUV: type",
+  "start": 0,
+  "end": 22,
+  "pattern": "suv|4x4|jeep|off[- ]?road\\w*",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s0-22 parked black SUV: colour",
+  "start": 0,
+  "end": 22,
+  "pattern": "\\b(black|dark)\\b\\W+(\\w+\\W+){0,3}(suv|4x4|jeep|vehicle|car)|\\b(suv|4x4|jeep|vehicle|car)\\W+(\\w+\\W+){0,3}(black|dark)\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s0-22 parked black SUV: roof rack",
+  "start": 0,
+  "end": 22,
+  "pattern": "roof[- ]?(rack|rails?|bars?)",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s0-22 parked navy sedan in driveway: type",
+  "start": 0,
+  "end": 22,
+  "pattern": "sedan|saloon",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s0-22 parked navy sedan in driveway: colour",
+  "start": 0,
+  "end": 22,
+  "pattern": "\\b(navy|dark[- ]blue|blue|dark|black)\\b\\W+(\\w+\\W+){0,3}(sedan|saloon|car|honda)|\\b(sedan|saloon|car|honda)\\W+(\\w+\\W+){0,3}(navy|dark[- ]blue|blue|dark|black)\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s0-22 parked white van: type and colour",
+  "start": 0,
+  "end": 22,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(van|transit)|\\b(van|transit)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s27-39 woman in light blue: light blue top",
+  "start": 27,
+  "end": 39,
+  "pattern": "\\b(light[- ]blue|pale[- ]blue|sky[- ]blue|blue|teal)\\b\\W+(\\w+\\W+){0,3}(top|hood\\w*|jacket|sweatshirt|sweater|jumper|fleece|coat|shirt|t-shirt|tee|cardigan|pullover)|\\b(top|hood\\w*|jacket|sweatshirt|sweater|jumper|fleece|coat|shirt|t-shirt|tee|cardigan|pullover)\\W+(\\w+\\W+){0,3}(light[- ]blue|pale[- ]blue|sky[- ]blue|blue|teal)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s27-39 woman in light blue: top is hooded",
+  "start": 27,
+  "end": 39,
+  "pattern": "\\bhood\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s27-39 woman in light blue: dark trousers",
+  "start": 27,
+  "end": 39,
+  "pattern": "\\b(dark|navy|black)\\b\\W+(\\w+\\W+){0,3}(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)|\\b(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)\\W+(\\w+\\W+){0,3}(dark|navy|black)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s27-39 woman in light blue: white shoes",
+  "start": 27,
+  "end": 39,
+  "pattern": "\\b(white|light)\\b\\W+(\\w+\\W+){0,2}(trainers|sneakers|shoes|running shoes|footwear)|\\b(trainers|sneakers|shoes|running shoes|footwear)\\W+(\\w+\\W+){0,2}(white|light)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s27-39 woman in light blue: dark hair tied up",
+  "start": 27,
+  "end": 39,
+  "pattern": "\\bbun\\b|hair up|\\btied\\b|top[- ]?knot|updo|pony[- ]?tail|pulled back",
+  "mode": "any"
+ },
+ {
+  "name": "s27-39 woman in light blue: right to left",
+  "start": 27,
+  "end": 39,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s27-39 woman in light blue: on the far pavement",
+  "start": 27,
+  "end": 39,
+  "pattern": "pavement|sidewalk|footpath|footway|walkway",
+  "mode": "any"
+ },
+ {
+  "name": "s34-37 blue Nissan: colour blue",
+  "start": 34,
+  "end": 37,
+  "pattern": "\\b(blue)\\b\\W+(\\w+\\W+){0,3}(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon|nissan)|\\b(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon|nissan)\\W+(\\w+\\W+){0,3}(blue)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s34-37 blue Nissan: type crossover / SUV / hatchback",
+  "start": 34,
+  "end": 37,
+  "pattern": "suv|crossover|hatchback",
+  "mode": "any"
+ },
+ {
+  "name": "s34-37 blue Nissan: make Nissan (grille badge)",
+  "start": 34,
+  "end": 37,
+  "pattern": "nissan",
+  "mode": "any"
+ },
+ {
+  "name": "s34-37 blue Nissan: right to left",
+  "start": 34,
+  "end": 37,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s40-63 walking pair: two people side by side",
+  "start": 40,
+  "end": 63,
+  "pattern": "together|side[- ]by[- ]side|\\bpair\\b|couple|alongside|two (people|persons|pedestrians|walkers|adults|women|men|individuals)",
+  "mode": "any"
+ },
+ {
+  "name": "s40-63 walking pair: white cap",
+  "start": 40,
+  "end": 55,
+  "pattern": "\\b(white|light)\\b\\W+(\\w+\\W+){0,2}(cap|hat)|\\b(cap|hat)\\W+(\\w+\\W+){0,2}(white|light)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s40-63 walking pair: dark zip top / jacket",
+  "start": 40,
+  "end": 63,
+  "pattern": "\\b(dark|black|navy)\\b\\W+(\\w+\\W+){0,3}(jacket|top|sweater|fleece|pullover|tracksuit|coat)|\\b(jacket|top|sweater|fleece|pullover|tracksuit|coat)\\W+(\\w+\\W+){0,3}(dark|black|navy)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s40-63 walking pair: dark trousers",
+  "start": 40,
+  "end": 55,
+  "pattern": "\\b(dark|black|navy)\\b\\W+(\\w+\\W+){0,3}(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)|\\b(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)\\W+(\\w+\\W+){0,3}(dark|black|navy)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s40-63 walking pair: long fair / light-brown hair",
+  "start": 40,
+  "end": 55,
+  "pattern": "\\b(long|shoulder[- ]length|blond\\w*|fair|light[- ]brown|brown|loose)\\b\\W+(\\w+\\W+){0,2}(hair)|\\b(hair)\\W+(\\w+\\W+){0,2}(long|shoulder[- ]length|blond\\w*|fair|light[- ]brown|brown|loose)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s40-63 walking pair: light grey / white jacket",
+  "start": 40,
+  "end": 63,
+  "pattern": "\\b(light|white|grey|gray|pale|cream)\\b\\W+(\\w+\\W+){0,3}(jacket|top|coat|sweater|cardigan|fleece|hood\\w*)|\\b(jacket|top|coat|sweater|cardigan|fleece|hood\\w*)\\W+(\\w+\\W+){0,3}(light|white|grey|gray|pale|cream)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s40-63 walking pair: blue jeans",
+  "start": 40,
+  "end": 55,
+  "pattern": "jeans|denim",
+  "mode": "any"
+ },
+ {
+  "name": "s40-63 walking pair: walking away from the camera",
+  "start": 40,
+  "end": 63,
+  "pattern": "away from (the )?camera|walk\\w* away|mov\\w* away|head\\w* away|up the (street|road)|into the distance|reced\\w*|back to (the )?camera",
+  "mode": "any"
+ },
+ {
+  "name": "s70-79 walker in sun hat: wide-brimmed sun hat",
+  "start": 70,
+  "end": 79,
+  "pattern": "(wide|broad)[- ]?brim\\w*|sun ?hat|straw hat|bucket hat|brimmed|floppy hat",
+  "mode": "any"
+ },
+ {
+  "name": "s70-79 walker in sun hat: hat is white / cream",
+  "start": 70,
+  "end": 79,
+  "pattern": "\\b(white|cream|light|pale|beige)\\b\\W+(\\w+\\W+){0,3}(hat)|\\b(hat)\\W+(\\w+\\W+){0,3}(white|cream|light|pale|beige)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s70-79 walker in sun hat: dark grey long-sleeved top",
+  "start": 70,
+  "end": 79,
+  "pattern": "\\b(dark|grey|gray|black|charcoal)\\b\\W+(\\w+\\W+){0,3}(top|shirt|jacket|sweater|jumper|long[- ]sleeve\\w*)|\\b(top|shirt|jacket|sweater|jumper|long[- ]sleeve\\w*)\\W+(\\w+\\W+){0,3}(dark|grey|gray|black|charcoal)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s70-79 walker in sun hat: pink / red scarf or collar at the neck",
+  "start": 70,
+  "end": 76,
+  "pattern": "\\b(pink|red|magenta|fuchsia)\\b\\W+(\\w+\\W+){0,3}(scarf|collar|neck\\w*|bandana|hood|trim)|\\b(scarf|collar|neck\\w*|bandana|hood|trim)\\W+(\\w+\\W+){0,3}(pink|red|magenta|fuchsia)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s70-79 walker in sun hat: dark trousers",
+  "start": 70,
+  "end": 79,
+  "pattern": "\\b(dark|grey|gray|black)\\b\\W+(\\w+\\W+){0,3}(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)|\\b(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)\\W+(\\w+\\W+){0,3}(dark|grey|gray|black)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s70-79 walker in sun hat: walking away from the camera",
+  "start": 70,
+  "end": 79,
+  "pattern": "away from (the )?camera|walk\\w* away|mov\\w* away|head\\w* away|up the (street|road)|into the distance|reced\\w*|back to (the )?camera",
+  "mode": "any"
+ },
+ {
+  "name": "s88-103 couple with dog: two people",
+  "start": 88,
+  "end": 103,
+  "pattern": "two (people|persons|pedestrians|walkers|adults|women|men|individuals)|couple|\\bpair\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s88-103 couple with dog: dark jackets",
+  "start": 88,
+  "end": 103,
+  "pattern": "\\b(dark|black|navy)\\b\\W+(\\w+\\W+){0,3}(jackets?|coats?|puffers?|parkas?)|\\b(jackets?|coats?|puffers?|parkas?)\\W+(\\w+\\W+){0,3}(dark|black|navy)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s88-103 couple with dog: puffer / padded jackets",
+  "start": 88,
+  "end": 103,
+  "pattern": "puffer|puffy|padded|quilted|down (jacket|coat)|winter (jacket|coat)",
+  "mode": "any"
+ },
+ {
+  "name": "s88-103 couple with dog: blue jeans",
+  "start": 88,
+  "end": 103,
+  "pattern": "jeans|denim",
+  "mode": "any"
+ },
+ {
+  "name": "s88-103 couple with dog: dog is white with dark patches",
+  "start": 88,
+  "end": 103,
+  "pattern": "(white|light|cream)[- ]and[- ](grey|gray|black|brown|dark)|(grey|gray|black|brown|dark)[- ]and[- ](white|light|cream)|\\bpatch\\w*|two[- ]tone\\w*|piebald|marking\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s88-103 couple with dog: red lead",
+  "start": 88,
+  "end": 103,
+  "pattern": "\\b(red|pink)\\b\\W+(\\w+\\W+){0,2}(lead|leash)|\\b(lead|leash)\\W+(\\w+\\W+){0,2}(red|pink)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s88-103 couple with dog: right to left",
+  "start": 88,
+  "end": 103,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s88-103 couple with dog: wet street",
+  "start": 88,
+  "end": 103,
+  "pattern": "\\bwet\\b|\\brain\\w*|\\bdamp|puddle\\w*",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "environment",
+   "environment_change",
+   "change"
+  ]
+ },
+ {
+  "name": "s104-106 white SUV: type SUV / crossover",
+  "start": 104,
+  "end": 106,
+  "pattern": "suv|crossover|4x4",
+  "mode": "any"
+ },
+ {
+  "name": "s104-106 white SUV: colour white",
+  "start": 104,
+  "end": 106,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)|\\b(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s104-106 white SUV: left to right",
+  "start": 104,
+  "end": 106,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s108-116 cyclist with dog: bright blue jacket",
+  "start": 108,
+  "end": 116,
+  "pattern": "\\b(blue)\\b\\W+(\\w+\\W+){0,3}(top|hood\\w*|jacket|sweatshirt|sweater|jumper|fleece|coat|shirt|t-shirt|tee|cardigan|pullover)|\\b(top|hood\\w*|jacket|sweatshirt|sweater|jumper|fleece|coat|shirt|t-shirt|tee|cardigan|pullover)\\W+(\\w+\\W+){0,3}(blue)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s108-116 cyclist with dog: jacket is hooded",
+  "start": 108,
+  "end": 116,
+  "pattern": "\\bhood\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s108-116 cyclist with dog: dark trousers",
+  "start": 108,
+  "end": 116,
+  "pattern": "\\b(dark|black|navy|grey|gray)\\b\\W+(\\w+\\W+){0,3}(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)|\\b(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)\\W+(\\w+\\W+){0,3}(dark|black|navy|grey|gray)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s108-116 cyclist with dog: dog is white / cream",
+  "start": 108,
+  "end": 116,
+  "pattern": "\\b(white|cream|light|pale)\\b\\W+(\\w+\\W+){0,4}(dog|poodle|puppy)|\\b(dog|poodle|puppy)\\W+(\\w+\\W+){0,4}(white|cream|light|pale)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s108-116 cyclist with dog: dog is small and fluffy",
+  "start": 108,
+  "end": 116,
+  "pattern": "fluffy|curly|shaggy|woolly|poodle\\w*|doodle|bichon|maltese",
+  "mode": "any"
+ },
+ {
+  "name": "s108-116 cyclist with dog: dog runs alongside the bicycle",
+  "start": 108,
+  "end": 116,
+  "pattern": "alongside|beside|next to|trott\\w*|\\b(dog|it)\\W+(\\w+\\W+){0,3}(run\\w*|follow\\w*)",
+  "mode": "any"
+ },
+ {
+  "name": "s108-116 cyclist with dog: left to right",
+  "start": 108,
+  "end": 116,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s122-133 woman with two shepherds: two dogs",
+  "start": 122,
+  "end": 133,
+  "pattern": "\\bdogs\\b|two\\W+(\\w+\\W+){0,4}dog|pair of",
+  "mode": "any"
+ },
+ {
+  "name": "s122-133 woman with two shepherds: German shepherds",
+  "start": 122,
+  "end": 133,
+  "pattern": "shepherd\\w*|alsatian\\w*|\\bgsd\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s122-133 woman with two shepherds: dogs are large",
+  "start": 122,
+  "end": 133,
+  "pattern": "\\b(large|big)\\b\\W+(\\w+\\W+){0,3}(dogs?)|\\b(dogs?)\\W+(\\w+\\W+){0,3}(large|big)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s122-133 woman with two shepherds: dogs are black and tan",
+  "start": 122,
+  "end": 133,
+  "pattern": "(black|dark)[- ]and[- ](tan|brown)|(tan|brown)[- ]and[- ](black|dark)|\\btan\\b|sable",
+  "mode": "any"
+ },
+ {
+  "name": "s122-133 woman with two shepherds: navy jacket",
+  "start": 122,
+  "end": 133,
+  "pattern": "\\b(navy|dark|blue|black)\\b\\W+(\\w+\\W+){0,3}(jacket|top|coat|fleece|hood\\w*|sweater)|\\b(jacket|top|coat|fleece|hood\\w*|sweater)\\W+(\\w+\\W+){0,3}(navy|dark|blue|black)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s122-133 woman with two shepherds: grey joggers",
+  "start": 122,
+  "end": 133,
+  "pattern": "\\b(grey|gray|light)\\b\\W+(\\w+\\W+){0,3}(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)|\\b(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)\\W+(\\w+\\W+){0,3}(grey|gray|light)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s122-133 woman with two shepherds: white trainers",
+  "start": 122,
+  "end": 133,
+  "pattern": "\\b(white|light)\\b\\W+(\\w+\\W+){0,2}(trainers|sneakers|shoes|running shoes|footwear)|\\b(trainers|sneakers|shoes|running shoes|footwear)\\W+(\\w+\\W+){0,2}(white|light)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s122-133 woman with two shepherds: hair tied up",
+  "start": 122,
+  "end": 133,
+  "pattern": "\\bbun\\b|hair up|\\btied\\b|top[- ]?knot|updo|pony[- ]?tail|pulled back",
+  "mode": "any"
+ },
+ {
+  "name": "s122-133 woman with two shepherds: right to left",
+  "start": 122,
+  "end": 133,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s122-133 parked foreground sedan: type",
+  "start": 122,
+  "end": 133,
+  "pattern": "sedan|saloon",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s122-133 parked foreground sedan: dark grey",
+  "start": 122,
+  "end": 133,
+  "pattern": "\\b(dark|grey|gray|charcoal|black)\\b\\W+(\\w+\\W+){0,3}(sedan|saloon|car|kia)|\\b(sedan|saloon|car|kia)\\W+(\\w+\\W+){0,3}(dark|grey|gray|charcoal|black)\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s122-133 parked foreground sedan: make Kia (wheel caps)",
+  "start": 122,
+  "end": 133,
+  "pattern": "\\bkia\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s148-155 bald man with dog: bald head",
+  "start": 148,
+  "end": 155,
+  "pattern": "bald\\w*|shaved|shaven|hairless",
+  "mode": "any"
+ },
+ {
+  "name": "s148-155 bald man with dog: navy t-shirt",
+  "start": 148,
+  "end": 155,
+  "pattern": "\\b(navy|dark|blue|black)\\b\\W+(\\w+\\W+){0,3}(t-shirt|tee|shirt|top)|\\b(t-shirt|tee|shirt|top)\\W+(\\w+\\W+){0,3}(navy|dark|blue|black)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s148-155 bald man with dog: shorts",
+  "start": 148,
+  "end": 155,
+  "pattern": "shorts",
+  "mode": "any"
+ },
+ {
+  "name": "s148-155 bald man with dog: shorts are khaki / tan",
+  "start": 148,
+  "end": 155,
+  "pattern": "\\b(khaki|tan|beige|brown|sand\\w*|camel|orange)\\b\\W+(\\w+\\W+){0,3}(shorts)|\\b(shorts)\\W+(\\w+\\W+){0,3}(khaki|tan|beige|brown|sand\\w*|camel|orange)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s148-155 bald man with dog: small blue bag at the hip",
+  "start": 148,
+  "end": 155,
+  "pattern": "(cross[- ]?body|shoulder|waist|sling|bum|fanny|hip|belt)[- ]?(bag|pack)|satchel|pouch|\\bbag\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s148-155 bald man with dog: dog is grey and white",
+  "start": 148,
+  "end": 155,
+  "pattern": "(grey|gray|brown|dark|black)[- ]and[- ]white|white[- ]and[- ](grey|gray|brown|dark|black)|\\b(grey|gray)\\b\\W+(\\w+\\W+){0,3}(dog|poodle)|\\b(dog|poodle)\\W+(\\w+\\W+){0,3}(grey|gray)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s148-155 bald man with dog: pink lead",
+  "start": 148,
+  "end": 155,
+  "pattern": "\\b(pink|red)\\b\\W+(\\w+\\W+){0,2}(lead|leash)|\\b(lead|leash)\\W+(\\w+\\W+){0,2}(pink|red)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s148-155 bald man with dog: left to right",
+  "start": 148,
+  "end": 155,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s150-152 white Audi SUV: colour white",
+  "start": 150,
+  "end": 152,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon|audi)|\\b(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon|audi)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s150-152 white Audi SUV: type SUV / crossover",
+  "start": 150,
+  "end": 152,
+  "pattern": "suv|crossover|4x4",
+  "mode": "any"
+ },
+ {
+  "name": "s150-152 white Audi SUV: make Audi (four rings on grille)",
+  "start": 150,
+  "end": 152,
+  "pattern": "\\baudi\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s150-152 white Audi SUV: right to left",
+  "start": 150,
+  "end": 152,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s148-150 electric scooter passes behind the tree",
+  "start": 148,
+  "end": 150,
+  "pattern": "scooter",
+  "mode": "any"
+ },
+ {
+  "name": "s148-155 parked black sedan at right kerb: type and colour",
+  "start": 148,
+  "end": 155,
+  "pattern": "\\b(black|dark)\\b\\W+(\\w+\\W+){0,3}(sedan|saloon|car|acura)|\\b(sedan|saloon|car|acura)\\W+(\\w+\\W+){0,3}(black|dark)\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s162-167 woman with brown dog: red cap",
+  "start": 162,
+  "end": 167,
+  "pattern": "\\b(red|pink)\\b\\W+(\\w+\\W+){0,2}(cap|hat|beanie|headwear|visor)|\\b(cap|hat|beanie|headwear|visor)\\W+(\\w+\\W+){0,2}(red|pink)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s162-167 woman with brown dog: white / light open jacket",
+  "start": 162,
+  "end": 167,
+  "pattern": "\\b(white|light|cream|pale|grey|gray)\\b\\W+(\\w+\\W+){0,3}(jacket|coat|cardigan|hood\\w*|fleece)|\\b(jacket|coat|cardigan|hood\\w*|fleece)\\W+(\\w+\\W+){0,3}(white|light|cream|pale|grey|gray)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s162-167 woman with brown dog: magenta / maroon top underneath",
+  "start": 162,
+  "end": 167,
+  "pattern": "\\b(maroon|magenta|burgundy|purple|pink|plum|wine|red)\\b\\W+(\\w+\\W+){0,3}(top|shirt|t-shirt|tee|sweater|jumper)|\\b(top|shirt|t-shirt|tee|sweater|jumper)\\W+(\\w+\\W+){0,3}(maroon|magenta|burgundy|purple|pink|plum|wine|red)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s162-167 woman with brown dog: grey trousers",
+  "start": 162,
+  "end": 167,
+  "pattern": "\\b(grey|gray|dark)\\b\\W+(\\w+\\W+){0,3}(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)|\\b(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)\\W+(\\w+\\W+){0,3}(grey|gray|dark)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s162-167 woman with brown dog: dog is brown",
+  "start": 162,
+  "end": 167,
+  "pattern": "\\b(brown|tan|golden|ginger|sandy|chocolate|light[- ]brown)\\b\\W+(\\w+\\W+){0,4}(dog|doodle|poodle|terrier)|\\b(dog|doodle|poodle|terrier)\\W+(\\w+\\W+){0,4}(brown|tan|golden|ginger|sandy|chocolate|light[- ]brown)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s162-167 woman with brown dog: dog has a curly / shaggy coat",
+  "start": 162,
+  "end": 167,
+  "pattern": "curly|shaggy|woolly|fluffy|doodle|poodle\\w*|wire[- ]?haired|terrier",
+  "mode": "any"
+ },
+ {
+  "name": "s162-167 woman with brown dog: right to left",
+  "start": 162,
+  "end": 167,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s172-183 joggers: orange t-shirt",
+  "start": 172,
+  "end": 183,
+  "pattern": "\\b(orange)\\b\\W+(\\w+\\W+){0,3}(t-shirt|tee|shirt|top|vest|jersey)|\\b(t-shirt|tee|shirt|top|vest|jersey)\\W+(\\w+\\W+){0,3}(orange)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s172-183 joggers: dark shorts",
+  "start": 172,
+  "end": 183,
+  "pattern": "\\b(dark|black|grey|gray|navy)\\b\\W+(\\w+\\W+){0,3}(shorts)|\\b(shorts)\\W+(\\w+\\W+){0,3}(dark|black|grey|gray|navy)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s172-183 joggers: white caps",
+  "start": 172,
+  "end": 183,
+  "pattern": "\\b(white|light)\\b\\W+(\\w+\\W+){0,2}(caps?|hats?)|\\b(caps?|hats?)\\W+(\\w+\\W+){0,2}(white|light)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s172-183 joggers: woman's multicoloured blue / purple top",
+  "start": 172,
+  "end": 183,
+  "pattern": "multi[- ]?colou?r\\w*|colou?rful|patterned|\\b(blue|purple|violet|teal)\\b\\W+(\\w+\\W+){0,3}(top|vest|shirt|jersey|t-shirt|tee)|\\b(top|vest|shirt|jersey|t-shirt|tee)\\W+(\\w+\\W+){0,3}(blue|purple|violet|teal)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s172-183 joggers: ponytail",
+  "start": 176,
+  "end": 183,
+  "pattern": "pony[- ]?tail|hair tied",
+  "mode": "any"
+ },
+ {
+  "name": "s172-183 joggers: dog is black and white",
+  "start": 172,
+  "end": 183,
+  "pattern": "(black|dark)[- ]and[- ]white|white[- ]and[- ](black|dark)",
+  "mode": "any"
+ },
+ {
+  "name": "s172-183 joggers: dog is small",
+  "start": 172,
+  "end": 183,
+  "pattern": "\\b(small|little)\\b\\W+(\\w+\\W+){0,3}(dog)|\\b(dog)\\W+(\\w+\\W+){0,3}(small|little)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s172-183 joggers: red lead",
+  "start": 172,
+  "end": 183,
+  "pattern": "\\b(red|pink)\\b\\W+(\\w+\\W+){0,2}(lead|leash)|\\b(lead|leash)\\W+(\\w+\\W+){0,2}(red|pink)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s172-183 joggers: running towards the camera",
+  "start": 172,
+  "end": 183,
+  "pattern": "towards? (the )?camera|approach\\w*|(closer|nearer) to (the )?camera|into the foreground|down the (street|road)",
+  "mode": "any"
+ },
+ {
+  "name": "s180-185 silver pickup: type pickup",
+  "start": 180,
+  "end": 185,
+  "pattern": "pick[- ]?up|truck",
+  "mode": "any"
+ },
+ {
+  "name": "s180-185 silver pickup: colour silver / grey",
+  "start": 180,
+  "end": 185,
+  "pattern": "\\b(silver|grey|gray)\\b\\W+(\\w+\\W+){0,3}(pick[- ]?up|truck|vehicle|ram)|\\b(pick[- ]?up|truck|vehicle|ram)\\W+(\\w+\\W+){0,3}(silver|grey|gray)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s180-185 silver pickup: black wheels / grille",
+  "start": 180,
+  "end": 185,
+  "pattern": "\\b(black)\\b\\W+(\\w+\\W+){0,2}(wheels?|rims?|alloys?|grille)|\\b(wheels?|rims?|alloys?|grille)\\W+(\\w+\\W+){0,2}(black)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s180-185 silver pickup: drives towards the camera",
+  "start": 180,
+  "end": 185,
+  "pattern": "towards? (the )?camera|approach\\w*|(closer|nearer) to (the )?camera|into the foreground|down the (street|road)|right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s190-192 white sedan: colour white",
+  "start": 190,
+  "end": 192,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)|\\b(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s190-192 white sedan: type sedan",
+  "start": 190,
+  "end": 192,
+  "pattern": "sedan|saloon",
+  "mode": "any"
+ },
+ {
+  "name": "s190-192 white sedan: left to right",
+  "start": 190,
+  "end": 192,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s190-192 white sedan: rain / wet street",
+  "start": 190,
+  "end": 192,
+  "pattern": "\\bwet\\b|\\brain\\w*|puddle\\w*",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "environment",
+   "environment_change",
+   "change"
+  ]
+ },
+ {
+  "name": "s196-207 dog walker in rain: hood up",
+  "start": 196,
+  "end": 207,
+  "pattern": "\\bhood\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s196-207 dog walker in rain: dark rain jacket",
+  "start": 196,
+  "end": 207,
+  "pattern": "\\b(dark|black|navy)\\b\\W+(\\w+\\W+){0,3}(jacket|coat|rain\\w*|anorak|parka|hood\\w*|waterproof\\w*|cloth\\w*|poncho)|\\b(jacket|coat|rain\\w*|anorak|parka|hood\\w*|waterproof\\w*|cloth\\w*|poncho)\\W+(\\w+\\W+){0,3}(dark|black|navy)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s196-207 dog walker in rain: rainwear",
+  "start": 196,
+  "end": 207,
+  "pattern": "\\brain ?(coat|jacket|wear|gear|clothes|clothing)|waterproof\\w*|anorak|parka|poncho|slicker",
+  "mode": "any"
+ },
+ {
+  "name": "s196-207 dog walker in rain: dog is tan / cream",
+  "start": 196,
+  "end": 207,
+  "pattern": "\\b(tan|cream|golden|blond\\w*|light|beige|sandy|white|yellow)\\b\\W+(\\w+\\W+){0,4}(dog|terrier|poodle|puppy)|\\b(dog|terrier|poodle|puppy)\\W+(\\w+\\W+){0,4}(tan|cream|golden|blond\\w*|light|beige|sandy|white|yellow)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s196-207 dog walker in rain: dog wears a dark coat",
+  "start": 196,
+  "end": 207,
+  "pattern": "dog\\W+(\\w+\\W+){0,6}(coat|jacket|vest|harness|sweater|jumper)|(coat|jacket|vest|harness)\\W+(\\w+\\W+){0,3}dog|dog (coat|jacket)",
+  "mode": "any"
+ },
+ {
+  "name": "s196-207 dog walker in rain: dog is small",
+  "start": 196,
+  "end": 207,
+  "pattern": "\\b(small|little)\\b\\W+(\\w+\\W+){0,3}(dog)|\\b(dog)\\W+(\\w+\\W+){0,3}(small|little)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s196-207 dog walker in rain: right to left",
+  "start": 196,
+  "end": 207,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s213-214 silver coupe: colour silver / grey",
+  "start": 213,
+  "end": 214,
+  "pattern": "\\b(silver|grey|gray)\\b\\W+(\\w+\\W+){0,3}(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)|\\b(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)\\W+(\\w+\\W+){0,3}(silver|grey|gray)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s213-214 silver coupe: type two-door coupe / sedan",
+  "start": 213,
+  "end": 214,
+  "pattern": "coup[eé]|(two|2)[- ]door|sedan|saloon",
+  "mode": "any"
+ },
+ {
+  "name": "s213-214 silver coupe: black steel wheels without hubcaps",
+  "start": 213,
+  "end": 214,
+  "pattern": "\\b(black|dark|steel)\\b\\W+(\\w+\\W+){0,2}(wheels?|rims?)|\\b(wheels?|rims?)\\W+(\\w+\\W+){0,2}(black|dark|steel)\\b|steelies|hub ?caps?",
+  "mode": "any"
+ },
+ {
+  "name": "s213-214 silver coupe: left to right",
+  "start": 213,
+  "end": 214,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s226-228 dark hatchback: type hatchback",
+  "start": 226,
+  "end": 228,
+  "pattern": "hatchback",
+  "mode": "any"
+ },
+ {
+  "name": "s226-228 dark hatchback: colour dark blue / black",
+  "start": 226,
+  "end": 228,
+  "pattern": "\\b(dark|black|navy|blue)\\b\\W+(\\w+\\W+){0,3}(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)|\\b(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)\\W+(\\w+\\W+){0,3}(dark|black|navy|blue)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s226-228 dark hatchback: left to right",
+  "start": 226,
+  "end": 228,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s234-237 cyclist in grey hoodie: grey hoodie",
+  "start": 234,
+  "end": 237,
+  "pattern": "\\b(grey|gray)\\b\\W+(\\w+\\W+){0,3}(hood\\w*|jacket|top|sweatshirt|sweater|jumper)|\\b(hood\\w*|jacket|top|sweatshirt|sweater|jumper)\\W+(\\w+\\W+){0,3}(grey|gray)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s234-237 cyclist in grey hoodie: hooded top",
+  "start": 234,
+  "end": 237,
+  "pattern": "\\bhood\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s234-237 cyclist in grey hoodie: dark beanie",
+  "start": 234,
+  "end": 237,
+  "pattern": "beanie|toque|tuque|wool\\w* hat|knit\\w* (hat|cap)|\\bhat\\b|\\bcap\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s234-237 cyclist in grey hoodie: backpack",
+  "start": 234,
+  "end": 237,
+  "pattern": "backpack|rucksack|back[- ]pack|knapsack",
+  "mode": "any"
+ },
+ {
+  "name": "s234-237 cyclist in grey hoodie: olive / khaki trousers",
+  "start": 234,
+  "end": 237,
+  "pattern": "\\b(olive|khaki|green|grey|gray|tan|brown)\\b\\W+(\\w+\\W+){0,3}(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos|cargo\\w*)|\\b(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos|cargo\\w*)\\W+(\\w+\\W+){0,3}(olive|khaki|green|grey|gray|tan|brown)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s234-237 cyclist in grey hoodie: right to left",
+  "start": 234,
+  "end": 237,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s261-263 cyclist with basket: helmet",
+  "start": 261,
+  "end": 263,
+  "pattern": "helmet",
+  "mode": "any"
+ },
+ {
+  "name": "s261-263 cyclist with basket: pink scarf",
+  "start": 261,
+  "end": 263,
+  "pattern": "\\b(pink|red|magenta|rose|purple)\\b\\W+(\\w+\\W+){0,3}(scarf|neck\\w*|snood|buff)|\\b(scarf|neck\\w*|snood|buff)\\W+(\\w+\\W+){0,3}(pink|red|magenta|rose|purple)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s261-263 cyclist with basket: beige / khaki jacket",
+  "start": 261,
+  "end": 263,
+  "pattern": "\\b(beige|khaki|tan|olive|cream|light|sand\\w*|grey|gray|green)\\b\\W+(\\w+\\W+){0,3}(jacket|coat|parka|top)|\\b(jacket|coat|parka|top)\\W+(\\w+\\W+){0,3}(beige|khaki|tan|olive|cream|light|sand\\w*|grey|gray|green)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s261-263 cyclist with basket: patterned backpack",
+  "start": 261,
+  "end": 263,
+  "pattern": "\\b(pattern\\w*|print\\w*|camo\\w*|floral|multi\\w*|grey|gray|black[- ]and[- ]white)\\b\\W+(\\w+\\W+){0,3}(backpack|rucksack)|\\b(backpack|rucksack)\\W+(\\w+\\W+){0,3}(pattern\\w*|print\\w*|camo\\w*|floral|multi\\w*|grey|gray|black[- ]and[- ]white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s261-263 cyclist with basket: wicker basket on the front",
+  "start": 261,
+  "end": 263,
+  "pattern": "basket",
+  "mode": "any"
+ },
+ {
+  "name": "s261-263 cyclist with basket: dark trousers",
+  "start": 261,
+  "end": 263,
+  "pattern": "\\b(dark|black)\\b\\W+(\\w+\\W+){0,3}(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)|\\b(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)\\W+(\\w+\\W+){0,3}(dark|black)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s261-263 cyclist with basket: black bicycle",
+  "start": 261,
+  "end": 263,
+  "pattern": "\\b(black|dark)\\b\\W+(\\w+\\W+){0,3}(bike|bicycle|cycle|frame)|\\b(bike|bicycle|cycle|frame)\\W+(\\w+\\W+){0,3}(black|dark)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s261-263 cyclist with basket: left to right",
+  "start": 261,
+  "end": 263,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s268-270 cyclist with orange backpack: helmet",
+  "start": 268,
+  "end": 270,
+  "pattern": "helmet",
+  "mode": "any"
+ },
+ {
+  "name": "s268-270 cyclist with orange backpack: orange backpack",
+  "start": 268,
+  "end": 270,
+  "pattern": "\\b(orange|red)\\b\\W+(\\w+\\W+){0,3}(backpack|rucksack|bag)|\\b(backpack|rucksack|bag)\\W+(\\w+\\W+){0,3}(orange|red)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s268-270 cyclist with orange backpack: dark jacket",
+  "start": 268,
+  "end": 270,
+  "pattern": "\\b(dark|navy|black|blue)\\b\\W+(\\w+\\W+){0,3}(jacket|coat|top|hood\\w*)|\\b(jacket|coat|top|hood\\w*)\\W+(\\w+\\W+){0,3}(dark|navy|black|blue)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s268-270 cyclist with orange backpack: blue jeans",
+  "start": 268,
+  "end": 270,
+  "pattern": "jeans|denim|\\b(blue)\\b\\W+(\\w+\\W+){0,2}(trousers|pants)|\\b(trousers|pants)\\W+(\\w+\\W+){0,2}(blue)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s268-270 cyclist with orange backpack: basket on the front",
+  "start": 268,
+  "end": 270,
+  "pattern": "basket",
+  "mode": "any"
+ },
+ {
+  "name": "s268-270 cyclist with orange backpack: glasses",
+  "start": 268,
+  "end": 270,
+  "pattern": "glasses|spectacles|sunglasses|eyewear|shades",
+  "mode": "any"
+ },
+ {
+  "name": "s268-270 cyclist with orange backpack: right to left",
+  "start": 268,
+  "end": 270,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s289-292 white sedan: colour white",
+  "start": 289,
+  "end": 292,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)|\\b(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s289-292 white sedan: type sedan",
+  "start": 289,
+  "end": 292,
+  "pattern": "sedan|saloon",
+  "mode": "any"
+ },
+ {
+  "name": "s289-292 white sedan: black steel wheels without hubcaps",
+  "start": 289,
+  "end": 292,
+  "pattern": "\\b(black|dark|steel)\\b\\W+(\\w+\\W+){0,2}(wheels?|rims?)|\\b(wheels?|rims?)\\W+(\\w+\\W+){0,2}(black|dark|steel)\\b|steelies|hub ?caps?",
+  "mode": "any"
+ },
+ {
+  "name": "s289-292 white sedan: right to left",
+  "start": 289,
+  "end": 292,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s297-302 adult cyclist: helmet",
+  "start": 297,
+  "end": 302,
+  "pattern": "helmet",
+  "mode": "any"
+ },
+ {
+  "name": "s297-302 adult cyclist: grey jacket",
+  "start": 297,
+  "end": 302,
+  "pattern": "\\b(grey|gray|blue)\\b\\W+(\\w+\\W+){0,3}(jacket|coat|top|fleece)|\\b(jacket|coat|top|fleece)\\W+(\\w+\\W+){0,3}(grey|gray|blue)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s297-302 adult cyclist: dark backpack",
+  "start": 297,
+  "end": 302,
+  "pattern": "\\b(dark|black|navy)\\b\\W+(\\w+\\W+){0,3}(backpack|rucksack)|\\b(backpack|rucksack)\\W+(\\w+\\W+){0,3}(dark|black|navy)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s297-302 adult cyclist: sunglasses",
+  "start": 297,
+  "end": 302,
+  "pattern": "glasses|spectacles|sunglasses|eyewear|shades",
+  "mode": "any"
+ },
+ {
+  "name": "s297-302 adult cyclist: maroon / dark red bicycle",
+  "start": 297,
+  "end": 302,
+  "pattern": "\\b(maroon|red|burgundy|purple|wine)\\b\\W+(\\w+\\W+){0,3}(bike|bicycle|cycle|frame)|\\b(bike|bicycle|cycle|frame)\\W+(\\w+\\W+){0,3}(maroon|red|burgundy|purple|wine)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s297-302 adult cyclist: left to right",
+  "start": 297,
+  "end": 302,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s300-304 child cyclist: is a small child",
+  "start": 300,
+  "end": 304,
+  "pattern": "child|kid|girl|boy|toddler|youngster",
+  "mode": "any"
+ },
+ {
+  "name": "s300-304 child cyclist: white helmet",
+  "start": 300,
+  "end": 304,
+  "pattern": "\\b(white|cream|light)\\b\\W+(\\w+\\W+){0,3}(helmet)|\\b(helmet)\\W+(\\w+\\W+){0,3}(white|cream|light)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s300-304 child cyclist: pink bicycle",
+  "start": 300,
+  "end": 304,
+  "pattern": "\\b(pink)\\b\\W+(\\w+\\W+){0,3}(bike|bicycle|cycle|frame)|\\b(bike|bicycle|cycle|frame)\\W+(\\w+\\W+){0,3}(pink)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s300-304 child cyclist: pink basket on the handlebars",
+  "start": 300,
+  "end": 304,
+  "pattern": "basket",
+  "mode": "any"
+ },
+ {
+  "name": "s300-304 child cyclist: dark patterned jacket",
+  "start": 300,
+  "end": 304,
+  "pattern": "\\bpattern\\w*|\\bprint\\w*|floral|\\bheart\\w*|\\bspott\\w*|polka|\\b(navy|dark|blue|black)\\b\\W+(\\w+\\W+){0,3}(jacket|coat|top|hood\\w*)|\\b(jacket|coat|top|hood\\w*)\\W+(\\w+\\W+){0,3}(navy|dark|blue|black)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s300-304 child cyclist: follows behind the adult",
+  "start": 300,
+  "end": 304,
+  "pattern": "behind|follow\\w*|trail\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s310-317 walker with red backpack: red backpack",
+  "start": 310,
+  "end": 317,
+  "pattern": "\\b(red|pink|magenta|crimson)\\b\\W+(\\w+\\W+){0,3}(backpack|rucksack|bag)|\\b(backpack|rucksack|bag)\\W+(\\w+\\W+){0,3}(red|pink|magenta|crimson)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s310-317 walker with red backpack: dark beanie",
+  "start": 310,
+  "end": 317,
+  "pattern": "beanie|toque|tuque|wool\\w* hat|knit\\w* (hat|cap)|\\bhat\\b|\\bcap\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s310-317 walker with red backpack: dark grey hooded jacket",
+  "start": 310,
+  "end": 317,
+  "pattern": "\\b(dark|grey|gray|black|charcoal)\\b\\W+(\\w+\\W+){0,3}(jacket|coat|hood\\w*|top|fleece)|\\b(jacket|coat|hood\\w*|top|fleece)\\W+(\\w+\\W+){0,3}(dark|grey|gray|black|charcoal)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s310-317 walker with red backpack: dark leggings",
+  "start": 310,
+  "end": 317,
+  "pattern": "\\b(dark|black|navy)\\b\\W+(\\w+\\W+){0,3}(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos|tights)|\\b(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos|tights)\\W+(\\w+\\W+){0,3}(dark|black|navy)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s310-317 walker with red backpack: white trainers",
+  "start": 310,
+  "end": 317,
+  "pattern": "\\b(white|light|grey|gray|pale)\\b\\W+(\\w+\\W+){0,2}(trainers|sneakers|shoes|running shoes|footwear)|\\b(trainers|sneakers|shoes|running shoes|footwear)\\W+(\\w+\\W+){0,2}(white|light|grey|gray|pale)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s310-317 walker with red backpack: red gloves",
+  "start": 310,
+  "end": 317,
+  "pattern": "\\bglove\\w*|\\bmitt(s|en|ens)?\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s310-317 walker with red backpack: walking away from the camera",
+  "start": 310,
+  "end": 317,
+  "pattern": "away from (the )?camera|walk\\w* away|mov\\w* away|head\\w* away|up the (street|road)|into the distance|reced\\w*|back to (the )?camera",
+  "mode": "any"
+ },
+ {
+  "name": "s323-361 cyclist at kerb: teal / green helmet",
+  "start": 323,
+  "end": 361,
+  "pattern": "\\b(teal|green|blue|turquoise|aqua|mint)\\b\\W+(\\w+\\W+){0,3}(helmet)|\\b(helmet)\\W+(\\w+\\W+){0,3}(teal|green|blue|turquoise|aqua|mint)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s323-361 cyclist at kerb: olive / khaki t-shirt",
+  "start": 323,
+  "end": 361,
+  "pattern": "\\b(olive|khaki|green|tan|beige|sand\\w*)\\b\\W+(\\w+\\W+){0,3}(t-shirt|tee|shirt|top)|\\b(t-shirt|tee|shirt|top)\\W+(\\w+\\W+){0,3}(olive|khaki|green|tan|beige|sand\\w*)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s323-361 cyclist at kerb: black shorts",
+  "start": 323,
+  "end": 361,
+  "pattern": "\\b(black|dark)\\b\\W+(\\w+\\W+){0,3}(shorts)|\\b(shorts)\\W+(\\w+\\W+){0,3}(black|dark)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s323-361 cyclist at kerb: black backpack",
+  "start": 323,
+  "end": 361,
+  "pattern": "\\b(black|dark)\\b\\W+(\\w+\\W+){0,3}(backpack|rucksack)|\\b(backpack|rucksack)\\W+(\\w+\\W+){0,3}(black|dark)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s323-361 cyclist at kerb: long pole sticking up from the backpack",
+  "start": 323,
+  "end": 361,
+  "pattern": "\\b(pole|rod|stick|flag|antenna|staff|mast|whip|pipe|tube)s?\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s323-361 cyclist at kerb: pole is red / red-and-white",
+  "start": 323,
+  "end": 361,
+  "pattern": "\\b(red|orange|striped)\\b\\W+(\\w+\\W+){0,3}(pole|rod|stick|flag|staff|mast|antenna)|\\b(pole|rod|stick|flag|staff|mast|antenna)\\W+(\\w+\\W+){0,3}(red|orange|striped)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s323-361 cyclist at kerb: looks at a phone",
+  "start": 323,
+  "end": 353,
+  "pattern": "phone|mobile|smartphone|\\bcell ?phone|device",
+  "mode": "any"
+ },
+ {
+  "name": "s323-361 cyclist at kerb: stopped at the kerb",
+  "start": 323,
+  "end": 353,
+  "pattern": "stop\\w*|stand\\w*|wait\\w*|paus\\w*|stationary|halt\\w*|straddl\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s323-361 cyclist at kerb: dark mountain bike",
+  "start": 323,
+  "end": 361,
+  "pattern": "mountain bike|\\b(black|dark)\\b\\W+(\\w+\\W+){0,3}(bike|bicycle|cycle|frame)|\\b(bike|bicycle|cycle|frame)\\W+(\\w+\\W+){0,3}(black|dark)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s331-361 second cyclist: a second cyclist joins",
+  "start": 331,
+  "end": 345,
+  "pattern": "second|another|both|companion|join\\w*|two (cyclists|riders|people|men|bikes|bicycles)|other (cyclist|rider)",
+  "mode": "any"
+ },
+ {
+  "name": "s331-361 second cyclist: grey t-shirt",
+  "start": 331,
+  "end": 361,
+  "pattern": "\\b(grey|gray|striped)\\b\\W+(\\w+\\W+){0,3}(t-shirt|tee|shirt|top)|\\b(t-shirt|tee|shirt|top)\\W+(\\w+\\W+){0,3}(grey|gray|striped)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s331-361 second cyclist: light grey trousers",
+  "start": 331,
+  "end": 361,
+  "pattern": "\\b(light|grey|gray|pale|beige)\\b\\W+(\\w+\\W+){0,3}(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)|\\b(trousers|pants|jeans|leggings|jogg\\w+|sweatpants|track ?pants|tracksuit|bottoms|slacks|chinos)\\W+(\\w+\\W+){0,3}(light|grey|gray|pale|beige)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s331-361 second cyclist: glasses",
+  "start": 331,
+  "end": 361,
+  "pattern": "glasses|spectacles|sunglasses|eyewear|shades",
+  "mode": "any"
+ },
+ {
+  "name": "s331-361 second cyclist: no helmet",
+  "start": 331,
+  "end": 361,
+  "pattern": "no helmet|without (a )?helmet|bare[- ]?headed|helmetless|unhelmeted|not wearing a helmet",
+  "mode": "any"
+ },
+ {
+  "name": "s354-361 both cyclists ride away up the street",
+  "start": 354,
+  "end": 361,
+  "pattern": "(rid\\w+|cycl\\w+|pedal\\w*)\\W+(\\w+\\W+){0,4}(away|off|up|right)|depart\\w*|leav\\w*|set\\w* off",
+  "mode": "any"
+ },
+ {
+  "name": "s325-326 white sedan: colour white",
+  "start": 325,
+  "end": 326,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)|\\b(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s325-326 white sedan: type sedan",
+  "start": 325,
+  "end": 326,
+  "pattern": "sedan|saloon",
+  "mode": "any"
+ },
+ {
+  "name": "s325-326 white sedan: left to right",
+  "start": 325,
+  "end": 326,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s329-330 green Subaru: colour green",
+  "start": 329,
+  "end": 330,
+  "pattern": "\\b(green|olive)\\b\\W+(\\w+\\W+){0,3}(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon|subaru|forester)|\\b(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon|subaru|forester)\\W+(\\w+\\W+){0,3}(green|olive)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s329-330 green Subaru: type SUV / crossover",
+  "start": 329,
+  "end": 330,
+  "pattern": "suv|crossover|4x4|estate|wagon",
+  "mode": "any"
+ },
+ {
+  "name": "s329-330 green Subaru: right to left",
+  "start": 329,
+  "end": 330,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s375-398 refuse lorry: refuse collection vehicle",
+  "start": 375,
+  "end": 398,
+  "pattern": "\\brefuse\\b|garbage|rubbish|\\bwaste\\b|\\btrash|recycling|dust ?cart|\\bbin (lorry|truck|wagon)|sanitation",
+  "mode": "any"
+ },
+ {
+  "name": "s375-398 refuse lorry: green body",
+  "start": 375,
+  "end": 398,
+  "pattern": "\\b(green)\\b\\W+(\\w+\\W+){0,4}(body|truck|lorry|vehicle|hopper|container|compactor)|\\b(body|truck|lorry|vehicle|hopper|container|compactor)\\W+(\\w+\\W+){0,4}(green)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s375-398 refuse lorry: white cab",
+  "start": 375,
+  "end": 398,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(cab|cabin|front)|\\b(cab|cabin|front)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s375-398 refuse lorry: NRJ lettering",
+  "start": 375,
+  "end": 398,
+  "pattern": "\\bnrj\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s375-398 refuse lorry: side-loading arm",
+  "start": 378,
+  "end": 395,
+  "pattern": "\\barm\\b|\\bgrab\\w*|\\bclaw|side[- ]?load\\w*|gripper|mechanical|\\blift\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s375-398 refuse lorry: arm is yellow",
+  "start": 378,
+  "end": 395,
+  "pattern": "\\b(yellow|orange)\\b\\W+(\\w+\\W+){0,3}(arm|grab\\w*|claw|lift\\w*|loader|gripper|mechanism)|\\b(arm|grab\\w*|claw|lift\\w*|loader|gripper|mechanism)\\W+(\\w+\\W+){0,3}(yellow|orange)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s375-398 refuse lorry: green wheelie bin",
+  "start": 375,
+  "end": 398,
+  "pattern": "\\b(green)\\b\\W+(\\w+\\W+){0,3}(bin|wheelie|container|cart|trash can|garbage can)|\\b(bin|wheelie|container|cart|trash can|garbage can)\\W+(\\w+\\W+){0,3}(green)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s375-398 refuse lorry: empties the bin",
+  "start": 378,
+  "end": 395,
+  "pattern": "\\bempt\\w+|\\btip\\w*|\\blift\\w*|\\bpick\\w* up|collect\\w*|\\bdump\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s375-398 refuse lorry: stops at the kerb",
+  "start": 376,
+  "end": 392,
+  "pattern": "stop\\w*|halt\\w*|paus\\w*|pull\\w* up|stationary",
+  "mode": "any"
+ },
+ {
+  "name": "s375-398 refuse lorry: drives off to the right",
+  "start": 392,
+  "end": 398,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left|driv\\w* (off|away)|pull\\w* (off|away)|leav\\w*|depart\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s420-427 white pickup with beacon: type pickup",
+  "start": 420,
+  "end": 427,
+  "pattern": "pick[- ]?up",
+  "mode": "any"
+ },
+ {
+  "name": "s420-427 white pickup with beacon: colour white",
+  "start": 420,
+  "end": 427,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(pick[- ]?up|truck|vehicle)|\\b(pick[- ]?up|truck|vehicle)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s420-427 white pickup with beacon: amber / orange beacon",
+  "start": 420,
+  "end": 427,
+  "pattern": "\\b(orange|amber|yellow)\\b\\W+(\\w+\\W+){0,3}(lights?|beacons?|lamps?|strobes?|flash\\w*)|\\b(lights?|beacons?|lamps?|strobes?|flash\\w*)\\W+(\\w+\\W+){0,3}(orange|amber|yellow)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s420-427 white pickup with beacon: yellow insert in the bed",
+  "start": 423,
+  "end": 427,
+  "pattern": "\\b(yellow|orange)\\b\\W+(\\w+\\W+){0,3}(insert|box|body|bed|tipper|dump\\w*|container|bin|hopper|spreader|load|skip)|\\b(insert|box|body|bed|tipper|dump\\w*|container|bin|hopper|spreader|load|skip)\\W+(\\w+\\W+){0,3}(yellow|orange)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s420-427 white pickup with beacon: rack behind the cab",
+  "start": 422,
+  "end": 427,
+  "pattern": "\\brack\\b|arrow ?board|light ?bar|sign ?board",
+  "mode": "any"
+ },
+ {
+  "name": "s420-427 white pickup with beacon: four-door crew cab",
+  "start": 420,
+  "end": 427,
+  "pattern": "crew[- ]?cab|double[- ]?cab|(four|4)[- ]door",
+  "mode": "any"
+ },
+ {
+  "name": "s420-427 white pickup with beacon: headlights on",
+  "start": 420,
+  "end": 426,
+  "pattern": "head ?lights?|head ?lamps?",
+  "mode": "any"
+ },
+ {
+  "name": "s420-427 white pickup with beacon: drives towards the camera",
+  "start": 420,
+  "end": 427,
+  "pattern": "towards? (the )?camera|approach\\w*|(closer|nearer) to (the )?camera|into the foreground|down the (street|road)|right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right",
+  "mode": "any"
+ },
+ {
+  "name": "s429-431 white Montréal pickup: type pickup",
+  "start": 429,
+  "end": 431,
+  "pattern": "pick[- ]?up",
+  "mode": "any"
+ },
+ {
+  "name": "s429-431 white Montréal pickup: colour white",
+  "start": 429,
+  "end": 431,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(pick[- ]?up|truck|vehicle)|\\b(pick[- ]?up|truck|vehicle)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s429-431 white Montréal pickup: Montréal lettering on the door",
+  "start": 429,
+  "end": 431,
+  "pattern": "montr[eé]al",
+  "mode": "any"
+ },
+ {
+  "name": "s429-431 white Montréal pickup: door carries lettering / a logo",
+  "start": 429,
+  "end": 431,
+  "pattern": "\\bletter\\w*|\\blogo|\\bsign(s|age|ed|writing)?\\b|\\btext\\b|marking\\w*|livery|decal\\w*|\\bwriting|montr[eé]al|municipal|\\bcity\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s429-431 white Montréal pickup: wooden-sided load in the bed",
+  "start": 429,
+  "end": 431,
+  "pattern": "\\bwood\\w*|timber|plywood|\\bboard\\w*|\\bcrate|\\bpanel\\w*",
+  "mode": "any"
+ },
+ {
+  "name": "s429-431 white Montréal pickup: black bags in the bed",
+  "start": 429,
+  "end": 431,
+  "pattern": "\\bbags?\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s429-431 white Montréal pickup: driver's arm rests on the window",
+  "start": 429,
+  "end": 430,
+  "pattern": "\\barm\\b|elbow",
+  "mode": "any"
+ },
+ {
+  "name": "s429-431 white Montréal pickup: left to right",
+  "start": 429,
+  "end": 431,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s445-449 propane tanker: type tanker",
+  "start": 445,
+  "end": 449,
+  "pattern": "tanker|tank (truck|lorry)|bowser|\\btank\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s445-449 propane tanker: pink",
+  "start": 445,
+  "end": 449,
+  "pattern": "pink",
+  "mode": "any"
+ },
+ {
+  "name": "s445-449 propane tanker: pink and white two-tone",
+  "start": 445,
+  "end": 449,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(tank\\w*|cab|truck|lorry|upper|top|half|pink)|\\b(tank\\w*|cab|truck|lorry|upper|top|half|pink)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s445-449 propane tanker: propane lettering",
+  "start": 447,
+  "end": 449,
+  "pattern": "propane|\\bgas\\b|\\blpg\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s445-449 propane tanker: Desparois lettering",
+  "start": 447,
+  "end": 449,
+  "pattern": "desparois",
+  "mode": "any"
+ },
+ {
+  "name": "s445-449 propane tanker: phone number on the tank",
+  "start": 447,
+  "end": 449,
+  "pattern": "699[ .-]?6331",
+  "mode": "any"
+ },
+ {
+  "name": "s445-449 propane tanker: fleet number 44 on the cab",
+  "start": 446,
+  "end": 448,
+  "pattern": "\\b44\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s445-449 propane tanker: right to left",
+  "start": 445,
+  "end": 449,
+  "pattern": "right[- ]to[- ]left|(to|toward|towards) the left|leftwards?|from (the )?right|towards? (the )?camera|approach\\w*|(closer|nearer) to (the )?camera|into the foreground|down the (street|road)",
+  "mode": "any"
+ },
+ {
+  "name": "s452-453 black Hyundai sedan: colour black",
+  "start": 452,
+  "end": 453,
+  "pattern": "\\b(black|dark)\\b\\W+(\\w+\\W+){0,3}(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon|hyundai|elantra)|\\b(car|vehicle|hatchback|sedan|saloon|suv|crossover|coupe|estate|wagon|hyundai|elantra)\\W+(\\w+\\W+){0,3}(black|dark)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s452-453 black Hyundai sedan: type sedan",
+  "start": 452,
+  "end": 453,
+  "pattern": "sedan|saloon",
+  "mode": "any"
+ },
+ {
+  "name": "s452-453 black Hyundai sedan: make Hyundai (boot badge)",
+  "start": 452,
+  "end": 453,
+  "pattern": "hyundai",
+  "mode": "any"
+ },
+ {
+  "name": "s452-453 black Hyundai sedan: left to right",
+  "start": 452,
+  "end": 453,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "s456-459 box truck: type box truck",
+  "start": 456,
+  "end": 459,
+  "pattern": "box (truck|van|lorry)|cube (truck|van)|moving (truck|van)|straight truck|rental truck|delivery truck|cargo truck",
+  "mode": "any"
+ },
+ {
+  "name": "s456-459 box truck: colour white",
+  "start": 456,
+  "end": 459,
+  "pattern": "\\b(white)\\b\\W+(\\w+\\W+){0,3}(truck|van|lorry|box|body|cab)|\\b(truck|van|lorry|box|body|cab)\\W+(\\w+\\W+){0,3}(white)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s456-459 box truck: red lettering",
+  "start": 456,
+  "end": 459,
+  "pattern": "\\b(red)\\b\\W+(\\w+\\W+){0,3}(letter\\w*|text|writing|logo|sign\\w*|brand\\w*|word\\w*)|\\b(letter\\w*|text|writing|logo|sign\\w*|brand\\w*|word\\w*)\\W+(\\w+\\W+){0,3}(red)\\b",
+  "mode": "any"
+ },
+ {
+  "name": "s456-459 box truck: Empress lettering",
+  "start": 456,
+  "end": 459,
+  "pattern": "empress",
+  "mode": "any"
+ },
+ {
+  "name": "s456-459 box truck: 'Location de camions' lettering",
+  "start": 456,
+  "end": 459,
+  "pattern": "location de camions|camions",
+  "mode": "any"
+ },
+ {
+  "name": "s456-459 box truck: 'Entretien & réparation' lettering",
+  "start": 456,
+  "end": 459,
+  "pattern": "entretien|r[eé]paration",
+  "mode": "any"
+ },
+ {
+  "name": "s456-459 box truck: left to right",
+  "start": 456,
+  "end": 459,
+  "pattern": "left[- ]to[- ]right|(to|toward|towards) the right|rightwards?|from (the )?left",
+  "mode": "any"
+ },
+ {
+  "name": "no number plate invented (none is legible in this video)",
+  "start": 0,
+  "end": 467,
+  "pattern": "(plate|registration)( number)?( reads| is|:)?\\s+\"?[a-z]{0,4}\\d[a-z0-9]{1,6}",
+  "mode": "none",
+  "fields": [
+   "caption",
+   "actors",
+   "actions",
+   "objects",
+   "change",
+   "environment"
+  ]
+ }
+]
