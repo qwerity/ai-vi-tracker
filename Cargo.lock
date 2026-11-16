@@ -1962,6 +1962,8 @@ version = "0.1.0"
 dependencies = [
  "image",
  "ort",
+ "serde",
+ "serde_json",
  "thiserror",
  "vit-core",
 ]

@@ -11,7 +11,9 @@ use clap::{Args, Parser, Subcommand};
 use vit_ask::{answer_question, gather_context};
 use vit_find::{DecisionClient, find_moments};
 use vit_llm::{ChatClient, ChatOptions};
-use vit_pipeline::{DescribeMode, PipelineConfig, new_video_id, process_video, store_processed, video_dir};
+use vit_pipeline::{
+    DescribeMode, PipelineConfig, new_video_id, plan_video, process_video, store_processed, video_dir,
+};
 use vit_score::{Score, load_facts, load_timeline, score};
 use vit_server::AppState;
 use vit_store::{Status, Store, UsageEntry, UsageKind};
@@ -44,6 +46,10 @@ struct Common {
     /// Most close-ups of people and vehicles shown with one event in the details mode; 0 sends none.
     #[arg(long, global = true, default_value_t = 6)]
     close_ups: usize,
+    /// Detections saved by another detector (JSON keyed by frame file name), replayed in place
+    /// of the detector model. For comparing detectors.
+    #[arg(long, global = true)]
+    detections: Option<PathBuf>,
     /// Model that describes events from video clips (the two clip modes); it must accept video.
     #[arg(long, global = true, default_value = "meta/muse-ember")]
     video_model: String,
@@ -146,6 +152,14 @@ enum Command {
         #[arg(long, default_value_t = 3)]
         runs: u32,
     },
+    /// Sample a video and run the gate only, then print as JSON which seconds would be
+    /// described and which close-ups would be cut. Makes no model calls.
+    Plan {
+        video: PathBuf,
+        /// Folder for the sampled frames and close-ups; it is kept.
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// List the events that answer a question, using a fast decision model instead of a written answer.
     Find {
         video_id: String,
@@ -233,6 +247,7 @@ fn pipeline_config(common: &Common) -> anyhow::Result<Arc<PipelineConfig>> {
     config.clip.fps = common.clip_fps;
     config.clip.max_width = common.clip_width;
     config.close_ups = common.close_ups;
+    config.detections.clone_from(&common.detections);
     Ok(Arc::new(config))
 }
 
@@ -493,6 +508,31 @@ async fn bench(common: &Common, video: &Path, reference: &Reference, runs: u32) 
     std::fs::remove_dir_all(&work_dir).with_context(|| format!("could not remove {}", work_dir.display()))
 }
 
+async fn plan(common: &Common, video: &Path, out: &Path) -> anyhow::Result<()> {
+    let video = video.canonicalize().with_context(|| format!("video {} not found", video.display()))?;
+    let planned = plan_video(&video, out, pipeline_config(common)?)
+        .await
+        .with_context(|| format!("planning {} failed", video.display()))?;
+    let events: Vec<_> = planned
+        .events
+        .iter()
+        .zip(&planned.close_ups)
+        .map(|(seconds, close_ups)| {
+            let close_ups: Vec<_> = close_ups
+                .iter()
+                .map(|shown| {
+                    serde_json::json!({"label": shown.label, "second": shown.second, "path": shown.path})
+                })
+                .collect();
+            serde_json::json!({"seconds": seconds, "close_ups": close_ups})
+        })
+        .collect();
+    let report =
+        serde_json::json!({"frames": out.join("frames"), "seconds": planned.seconds, "events": events});
+    println!("{report}");
+    Ok(())
+}
+
 async fn find(common: &Common, video_id: &str, question: &str, finder: Option<&str>) -> anyhow::Result<()> {
     let store = open_store(common)?;
     let available = finders(common)?;
@@ -543,6 +583,7 @@ async fn main() -> anyhow::Result<()> {
         Command::Ask { video_id, question } => ask(&cli.common, video_id, question).await,
         Command::Score { reference, timelines } => score_timelines(reference, timelines),
         Command::Bench { video, reference, runs } => bench(&cli.common, video, reference, *runs).await,
+        Command::Plan { video, out } => plan(&cli.common, video, out).await,
         Command::Find { video_id, question, finder } => {
             find(&cli.common, video_id, question, finder.as_deref()).await
         }
@@ -571,5 +612,9 @@ mod tests {
             Cli::try_parse_from(["vi-tracker", "serve", "--address", "127.0.0.1:9000", "--data-dir", "d"]);
         assert!(cli.is_ok());
         assert!(Cli::try_parse_from(["vi-tracker", "ask", "only-id"]).is_err());
+        let cli =
+            Cli::try_parse_from(["vi-tracker", "plan", "clip.mp4", "--out", "d", "--detections", "b.json"]);
+        assert!(matches!(cli.map(|c| c.command), Ok(Command::Plan { .. })));
+        assert!(Cli::try_parse_from(["vi-tracker", "plan", "clip.mp4"]).is_err());
     }
 }

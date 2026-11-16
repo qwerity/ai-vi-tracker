@@ -39,6 +39,7 @@ vi-tracker find VIDEO_ID "Is there a propane truck?" [--finder clef-omni|sage-2]
 vi-tracker serve [--address 127.0.0.1:8080]
 vi-tracker score --fixture 1 timeline.jsonl...        # facts found against the ground truth
 vi-tracker bench VIDEO --fixture 1 [--runs 3]         # process N times: facts, time and cost per run
+vi-tracker plan VIDEO --out DIR                       # gate only: seconds and close-ups that would be sent, no model calls
 ```
 
 Options for every command: `--data-dir` (default `data`), `--detector`, `--describe-model`
@@ -68,6 +69,13 @@ This is the only step that needs Python (through `uv`), and only when the file h
 uvx --from ultralytics --with onnx --with onnxslim --with onnxruntime python -c "from ultralytics import YOLO; YOLO('yolo26s.pt').export(format='onnx', imgsz=[1088, 1920], opset=17, simplify=True)"
 mv yolo26s.onnx models/
 ```
+
+To compare another detector without porting it, save its boxes to a JSON file and pass
+`--detections FILE` to `plan`, `process` or `bench`: the boxes are replayed through the same
+activity gate and close-up rules in place of the YOLO model. The file is
+`{"frames": {"f_000001.jpg": [{"label": "person", "confidence": 0.8, "bbox": [x1, y1, x2, y2]}]}}`,
+keyed by the frame file names that `plan --out DIR` writes to `DIR/frames`, with boxes as
+fractions of the frame size and COCO class names as labels.
 
 ## Layout
 

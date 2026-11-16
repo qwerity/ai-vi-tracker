@@ -9,7 +9,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 use vit_core::{SecondUnit, Shot};
-use vit_detect::{DetectError, YoloDetector, YoloOptions, save_close_up};
+use vit_detect::{DetectError, RecordedDetector, YoloDetector, YoloOptions, save_close_up};
 use vit_events::{Event, EventOptions, UnitActivity, build_events, gate_units, select_close_ups};
 use vit_llm::{
     ChatClient, CloseUpImage, DescribedEvent, LlmError, Usage, describe_event, describe_event_clip,
@@ -90,6 +90,9 @@ pub struct PipelineConfig {
     pub clip: ClipOptions,
     /// Most close-ups shown with one event in the details mode; 0 sends none.
     pub close_ups: usize,
+    /// Detections saved by another detector, replayed in place of the detector model: for
+    /// comparing detectors through the same gate and close-up rules.
+    pub detections: Option<PathBuf>,
 }
 
 impl PipelineConfig {
@@ -105,6 +108,7 @@ impl PipelineConfig {
             mode: DescribeMode::default(),
             clip: ClipOptions::default(),
             close_ups: 6,
+            detections: None,
         }
     }
 }
@@ -262,8 +266,12 @@ fn gate(config: &PipelineConfig, units: &[SecondUnit], close_up_dir: &Path) -> R
             })
             .collect()
     } else {
-        let mut detector = YoloDetector::load(&config.detector_model, config.detector)?;
-        let mut verdicts = gate_units(units, &mut detector)?;
+        let mut verdicts = match &config.detections {
+            Some(recording) => {
+                gate_units(units, &mut RecordedDetector::load(recording, config.detector.confidence)?)?
+            }
+            None => gate_units(units, &mut YoloDetector::load(&config.detector_model, config.detector)?)?,
+        };
         for verdict in &mut verdicts {
             verdict.active |= motion.get(verdict.unit).is_some_and(|unit| unit.large_motion);
         }
@@ -350,6 +358,48 @@ async fn describe_all(
     Ok(described)
 }
 
+/// What would be described, worked out without calling a model.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GatePlan {
+    /// Second of the video of every sampled unit, in order.
+    pub seconds: Vec<u32>,
+    /// The events, with the seconds each covers.
+    pub events: Vec<Vec<u32>>,
+    /// Per event, the close-ups that would be shown with it.
+    pub close_ups: Vec<Vec<CloseUpImage>>,
+}
+
+/// Samples a video and runs the gate only: which seconds would be described, grouped into
+/// which events, with which close-ups. Costs nothing; used to compare detectors.
+///
+/// Frames are kept in `work_dir/frames` and close-ups in `work_dir/closeups`.
+///
+/// # Errors
+/// Returns a [`PipelineError`] if sampling or the detector fails.
+pub async fn plan_video(
+    video: &Path,
+    work_dir: &Path,
+    config: Arc<PipelineConfig>,
+) -> Result<GatePlan, PipelineError> {
+    let (video_path, frames_dir, options) = (video.to_owned(), work_dir.join("frames"), config.prepare);
+    let close_up_dir = work_dir.join("closeups");
+    tokio::task::spawn_blocking(move || {
+        let (_, units) = prepare_units(&video_path, &frames_dir, options)?;
+        let gated = gate(&config, &units, &close_up_dir)?;
+        let second = |unit: &usize| units.get(*unit).map(|unit| unit.second);
+        Ok(GatePlan {
+            seconds: units.iter().map(|unit| unit.second).collect(),
+            events: gated
+                .events
+                .iter()
+                .map(|event| event.units.iter().filter_map(second).collect())
+                .collect(),
+            close_ups: gated.close_ups,
+        })
+    })
+    .await?
+}
+
 /// Processes one video into a timeline.
 ///
 /// `progress` is called with a short description at the start of each stage.
@@ -384,7 +434,12 @@ pub async fn process_video(
     let Gated { events, camera_moved, close_ups } =
         tokio::task::spawn_blocking(move || gate(&gate_config, &gate_units_list, &close_up_dir)).await??;
     let camera_moved = Arc::new(camera_moved);
-    let gate_tool = if config.mode == DescribeMode::WholeVideo { "not used" } else { &detector_name };
+    let recorded_name = config.detections.as_deref().and_then(Path::file_stem).and_then(|name| name.to_str());
+    let gate_tool = match (config.mode, recorded_name) {
+        (DescribeMode::WholeVideo, _) => "not used",
+        (_, Some(recording)) => recording,
+        (_, None) => &detector_name,
+    };
     steps.push(step(STEP_DETECT, gate_tool, started, Usage::default()));
 
     progress(&format!("Describing {} events", events.len()));

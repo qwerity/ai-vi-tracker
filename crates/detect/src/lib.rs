@@ -2,12 +2,14 @@
 
 mod closeup;
 mod decode;
+mod recorded;
 mod yolo;
 
 use vit_core::Frame;
 
 pub use closeup::save_close_up;
 pub use decode::{COCO_CLASSES, Letterbox, decode_predictions};
+pub use recorded::RecordedDetector;
 pub use yolo::{YoloDetector, YoloOptions};
 
 /// Errors from loading or running the detector.
@@ -19,6 +21,8 @@ pub enum DetectError {
     Image { path: String, message: String },
     #[error("cannot save close-up {path}: {message}")]
     CloseUp { path: String, message: String },
+    #[error("cannot use recorded detections {path}: {message}")]
+    Recorded { path: String, message: String },
     #[error("detector inference failed: {0}")]
     Inference(String),
     #[error("unexpected detector output shape {0:?}")]
