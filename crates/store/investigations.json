@@ -1309,5 +1309,149 @@
       "The decision models see only the event summaries, not the second-by-second timeline, so they cannot find something the summary leaves out.",
       "Few questions, one run each."
     ]
+  },
+  {
+    "slug": "details-mode",
+    "title": "Details of people and vehicles",
+    "question": "The timeline says who passes and what happens, but few details: what people wear and carry, a vehicle's type, colour and make. Does asking the model for those details as fixed fields, and showing it enlarged close-ups cut out by the detector, find more of them, and at what cost?",
+    "tested": "Three variants with Claude Haiku 5.5 on both videos, three runs each, with the bench command: the frames mode as it was; a new details mode in which the model lists every person, vehicle and animal of an event once with fixed fields and each second refers to that list; and the same mode with up to six close-ups per event. The detector's boxes are linked from frame to frame inside one event, and the largest clear view of each person or vehicle is cut out and enlarged. Scored against new detail fact lists written by viewing frames: 42 facts for the fly-tipping video and 238 for the street video, covering 27 people and 24 vehicles.",
+    "decision": "The details mode with up to six close-ups is now the default. The frames mode is still available with --describe-mode or in the 'Describe from' menu; --close-ups sets how many close-ups an event gets (0 for none).",
+    "why": "With close-ups the details mode found 89.6% of the detail facts on the street video against 75.6% for frames, and 81.0% against 73.0% on the fly-tipping video. The ranges of the three runs do not overlap on either video. It costs 15% and 20% more. The two parts help in different places: on the street video the fixed fields alone gave most of the gain (86.4%) for 4% more cost, while on the fly-tipping video they gave nothing and the whole gain came from the close-ups. The older fact lists did not suffer: 99.8% against 99.0% on the street video and 96.8% against 98.9% on the fly-tipping video, the second within the usual spread between runs.",
+    "tables": [
+      {
+        "caption": "Street camera video, 467 s (three runs per variant)",
+        "columns": [
+          "Variant",
+          "Detail facts found",
+          "Range",
+          "Earlier facts found",
+          "Time",
+          "Input tokens",
+          "Output tokens",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "Frames",
+            "75.6%",
+            "75.2 to 76.1%",
+            "99.0%",
+            "341 s",
+            "1,056,750",
+            "76,423",
+            "$0.1439"
+          ],
+          [
+            "Details, no close-ups",
+            "86.4%",
+            "84.9 to 88.2%",
+            "99.3%",
+            "356 s",
+            "1,104,630",
+            "79,371",
+            "$0.1502"
+          ],
+          [
+            "Details, up to 6 close-ups",
+            "89.6%",
+            "89.5 to 89.9%",
+            "99.8%",
+            "389 s",
+            "1,156,811",
+            "99,247",
+            "$0.1653"
+          ]
+        ]
+      },
+      {
+        "caption": "Fly-tipping video, 49 s (three runs per variant)",
+        "columns": [
+          "Variant",
+          "Detail facts found",
+          "Range",
+          "Earlier facts found",
+          "Time",
+          "Input tokens",
+          "Output tokens",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "Frames",
+            "73.0%",
+            "71.4 to 76.2%",
+            "98.9%",
+            "50 s",
+            "147,562",
+            "14,390",
+            "$0.0220"
+          ],
+          [
+            "Details, no close-ups",
+            "73.8%",
+            "71.4 to 76.2%",
+            "98.2%",
+            "48 s",
+            "160,330",
+            "14,658",
+            "$0.0234"
+          ],
+          [
+            "Details, up to 6 close-ups",
+            "81.0%",
+            "78.6 to 83.3%",
+            "96.8%",
+            "54 s",
+            "165,688",
+            "19,925",
+            "$0.0265"
+          ]
+        ]
+      },
+      {
+        "caption": "Vehicle makes with a clear badge in the street video (runs that named the make, of three)",
+        "columns": [
+          "Vehicle",
+          "Frames",
+          "Details, no close-ups",
+          "Details, up to 6 close-ups"
+        ],
+        "rows": [
+          [
+            "Blue Nissan, 34 to 37 s",
+            "3",
+            "1",
+            "3"
+          ],
+          [
+            "Parked Kia, 122 to 133 s",
+            "3",
+            "3",
+            "3"
+          ],
+          [
+            "White Audi, 150 to 152 s",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "Black Hyundai, 452 to 453 s",
+            "0",
+            "0",
+            "0"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "No number plate is legible in either video, so reading plates has not been measured. It needs footage in which a person can read them.",
+      "Makes were not improved: two of the four clear ones are named by every variant and the other two by none.",
+      "In the street video the details mode reported the fleet number painted on the refuse lorry's bonnet (RC096) as a partial number plate, in one, two and three of three runs for frames, details without close-ups and details with close-ups. The text is real but it is not a plate; the detail facts count it as an invented plate.",
+      "The detail facts were written in a Claude Code session by viewing frames, by the same model family that is scored, and no person has checked them. Four makes the viewer was only fairly sure of were left out.",
+      "Still missed in every run with close-ups: small things such as a dog's lead, a hip bag and headlights, and on the fly-tipping video the shorts of the person with the mattress.",
+      "Most of the extra cost with close-ups is longer answers (about 26% more output on the street video), not the close-up pictures (about 5% more input).",
+      "Viewing the frames showed mistakes in the street video's older ground truth. Five were checked against the frames and corrected (a walker's top, two dogs described as one, two dog walkers' clothing, a coupe described as a sedan) and a passing e-scooter was added. The older fact list was not changed, so two of its fact names still say 'in red' and 'in pink'."
+    ]
   }
 ]

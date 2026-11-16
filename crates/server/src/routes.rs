@@ -137,6 +137,16 @@ async fn get_video(State(state): State<AppState>, Path(id): Path<String>) -> Res
         Ok::<_, vit_store::StoreError>((video, events))
     })
     .await?;
+    // Each entity's one-line label is worked out here, so the page shows the same text that
+    // is stored as the actors of every second.
+    let events: Vec<Value> = events
+        .iter()
+        .map(|event| {
+            let mut value = json!(event);
+            value["entity_labels"] = json!(event.entity_labels());
+            value
+        })
+        .collect();
     Ok(Json(json!({ "video": video, "events": events })))
 }
 

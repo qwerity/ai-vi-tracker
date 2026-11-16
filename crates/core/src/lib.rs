@@ -15,6 +15,17 @@ pub struct Frame {
     pub path: PathBuf,
 }
 
+impl Frame {
+    /// The whole second of the video this frame falls in.
+    #[must_use]
+    pub fn second(&self) -> u32 {
+        // Truncation is intended; frame times are never negative.
+        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let second = self.time.floor() as u32;
+        second
+    }
+}
+
 /// A continuous camera segment covering `[start, end)` seconds.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Shot {
@@ -80,6 +91,129 @@ impl Lighting {
     }
 }
 
+/// What kind of thing an [`Entity`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EntityKind {
+    Person,
+    Vehicle,
+    Animal,
+}
+
+impl EntityKind {
+    /// Every value, in a stable order.
+    pub const ALL: [Self; 3] = [Self::Person, Self::Vehicle, Self::Animal];
+
+    /// Stable lower-case name, identical to the JSON form.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Person => "person",
+            Self::Vehicle => "vehicle",
+            Self::Animal => "animal",
+        }
+    }
+}
+
+/// One person, vehicle or animal seen during an event, described once for the whole event.
+///
+/// A field is `None` when the detail does not apply or could not be seen; nothing is guessed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Entity {
+    /// Short name unique within the event, e.g. `P1` or `V2`.
+    pub id: String,
+    pub kind: EntityKind,
+    /// What it is, e.g. "man", "child", "hatchback", "pickup truck", "dog".
+    pub category: String,
+    /// Body colour of a vehicle or coat of an animal.
+    pub colour: Option<String>,
+    pub upper_clothing: Option<String>,
+    pub lower_clothing: Option<String>,
+    pub headwear: Option<String>,
+    /// What a person carries, holds, pushes, pulls or rides.
+    pub carrying: Option<String>,
+    pub make: Option<String>,
+    pub model: Option<String>,
+    /// Number plate, only when every character could be read.
+    pub plate: Option<String>,
+    /// Anything else that tells it apart.
+    pub features: Option<String>,
+    /// First and last second of the video in which it is visible.
+    pub first_second: u32,
+    pub last_second: u32,
+}
+
+/// Longest text still taken as a number plate.
+const MAX_PLATE_LENGTH: usize = 12;
+
+/// True if `text` looks like a number plate. Models sometimes write a remark such as "plate
+/// visible but not legible" where no plate could be read; that must not be kept as one.
+fn is_plate(text: &str) -> bool {
+    text.chars().count() <= MAX_PLATE_LENGTH
+        && text.chars().any(|c| c.is_ascii_digit())
+        && text.chars().all(|c| c.is_alphanumeric() || c == ' ' || c == '-')
+}
+
+impl Entity {
+    /// Cleans a model's reply in place: text is trimmed, blank details become `None`, and a
+    /// plate that does not look like one is dropped. Call once, when the reply is parsed.
+    pub fn normalise(&mut self) {
+        let details = [
+            &mut self.colour,
+            &mut self.upper_clothing,
+            &mut self.lower_clothing,
+            &mut self.headwear,
+            &mut self.carrying,
+            &mut self.make,
+            &mut self.model,
+            &mut self.plate,
+            &mut self.features,
+        ];
+        for detail in details {
+            *detail = detail.take().map(|text| text.trim().to_owned()).filter(|text| !text.is_empty());
+        }
+        self.plate = self.plate.take().filter(|plate| is_plate(plate));
+        self.id = self.id.trim().to_owned();
+        self.category = self.category.trim().to_owned();
+    }
+
+    /// One line naming the entity with every known detail, used as its actor text.
+    ///
+    /// # Examples
+    /// A white Toyota hatchback with id `V1` and plate `AB12 CDE` reads
+    /// `white Toyota hatchback (V1), plate AB12 CDE`.
+    #[must_use]
+    pub fn label(&self) -> String {
+        let head: Vec<&str> = match self.kind {
+            EntityKind::Person => vec![&self.category],
+            EntityKind::Vehicle | EntityKind::Animal => {
+                [self.colour.as_deref(), self.make.as_deref(), self.model.as_deref(), Some(&*self.category)]
+                    .into_iter()
+                    .flatten()
+                    .collect()
+            }
+        };
+        let mut label = format!("{} ({})", head.join(" "), self.id);
+        let worn: Vec<&str> = [&self.upper_clothing, &self.lower_clothing, &self.headwear]
+            .into_iter()
+            .filter_map(|worn| worn.as_deref())
+            .collect();
+        if !worn.is_empty() {
+            label.push_str(&format!(": {}", worn.join(", ")));
+        }
+        if let Some(carried) = &self.carrying {
+            label.push_str(&format!("; with {carried}"));
+        }
+        if let Some(plate) = &self.plate {
+            label.push_str(&format!(", plate {plate}"));
+        }
+        if let Some(features) = &self.features {
+            label.push_str(&format!("; {features}"));
+        }
+        label
+    }
+}
+
 /// What is reported for one second of one shot.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct SecondDescription {
@@ -131,6 +265,70 @@ mod tests {
             let json = serde_json::to_string(&lighting).expect("invariant: plain enum");
             assert_eq!(json, format!("\"{}\"", lighting.as_str()));
         }
+    }
+
+    fn entity(kind: EntityKind, category: &str) -> Entity {
+        Entity {
+            id: "X1".to_owned(),
+            kind,
+            category: category.to_owned(),
+            colour: None,
+            upper_clothing: None,
+            lower_clothing: None,
+            headwear: None,
+            carrying: None,
+            make: None,
+            model: None,
+            plate: None,
+            features: None,
+            first_second: 0,
+            last_second: 0,
+        }
+    }
+
+    #[test]
+    fn entity_labels_list_only_the_known_details() {
+        let text = |value: &str| Some(value.to_owned());
+        let mut car = Entity {
+            colour: text("white"),
+            make: text(" Toyota "),
+            plate: text("AB12 CDE"),
+            model: text(" "),
+            ..entity(EntityKind::Vehicle, "hatchback")
+        };
+        car.normalise();
+        assert_eq!(car.model, None);
+        assert_eq!(car.label(), "white Toyota hatchback (X1), plate AB12 CDE");
+        let walker = Entity {
+            upper_clothing: text("red jacket"),
+            headwear: text("white cap"),
+            carrying: text("white bag"),
+            features: text("grey beard"),
+            ..entity(EntityKind::Person, "man")
+        };
+        assert_eq!(walker.label(), "man (X1): red jacket, white cap; with white bag; grey beard");
+        assert_eq!(entity(EntityKind::Animal, "dog").label(), "dog (X1)");
+    }
+
+    #[test]
+    fn only_text_that_looks_like_a_plate_is_kept_as_one() {
+        for plate in ["AB12 CDE", "H44-KLM", " 7XYZ123 "] {
+            let mut car = Entity { plate: Some(plate.to_owned()), ..entity(EntityKind::Vehicle, "car") };
+            car.normalise();
+            assert_eq!(car.plate.as_deref(), Some(plate.trim()));
+        }
+        for remark in
+            ["", "Plate visible but characters not legible", "not legible", "RC096 partially", "ABC"]
+        {
+            let mut car = Entity { plate: Some(remark.to_owned()), ..entity(EntityKind::Vehicle, "car") };
+            car.normalise();
+            assert_eq!(car.plate, None, "{remark}");
+        }
+    }
+
+    #[test]
+    fn a_frame_knows_its_second() {
+        assert_eq!(Frame { time: 26.99, path: PathBuf::from("f.jpg") }.second(), 26);
     }
 
     #[test]

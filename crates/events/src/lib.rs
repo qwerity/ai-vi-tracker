@@ -1,10 +1,14 @@
 //! Turns per-frame detections into events: runs of seconds in which
 //! something happens, described together by one model call.
 
+mod closeup;
+
 use std::collections::BTreeMap;
 
 use vit_core::{Frame, SecondUnit};
 use vit_detect::{DetectError, Detection, FrameDetector, overlap};
+
+pub use closeup::{CloseUp, select_close_ups};
 
 const PERSON: &str = "person";
 const VEHICLES: [&str; 5] = ["car", "truck", "bus", "motorcycle", "bicycle"];
@@ -27,6 +31,13 @@ const NEARBY_WIDTHS: f32 = 2.0;
 /// A vehicle that arrives and then stays still this long is treated as parked.
 const PARK_SECONDS: f64 = 20.0;
 
+/// The people and vehicles the detector found in one frame.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sighting {
+    pub frame: Frame,
+    pub detections: Vec<Detection>,
+}
+
 /// Gate verdict for one second-unit and the frame that shows it best.
 #[derive(Debug, Clone, PartialEq)]
 pub struct UnitActivity {
@@ -34,6 +45,9 @@ pub struct UnitActivity {
     pub unit: usize,
     pub active: bool,
     pub frame: Frame,
+    /// What the detector found in each frame of the unit, in time order; empty when no
+    /// detector ran.
+    pub sightings: Vec<Sighting>,
 }
 
 /// Consecutive second-units of one shot that are described together.
@@ -68,6 +82,16 @@ impl Default for EventOptions {
 
 fn is_vehicle(detection: &Detection) -> bool {
     VEHICLES.contains(&detection.label)
+}
+
+/// True for the things the timeline is about: people and vehicles.
+fn is_subject(detection: &Detection) -> bool {
+    detection.label == PERSON || is_vehicle(detection)
+}
+
+/// The longer of a box's width and height.
+fn longer_side(bbox: &[f32; 4]) -> f32 {
+    (bbox[2] - bbox[0]).max(bbox[3] - bbox[1])
 }
 
 /// Decides, frame by frame within one shot, whether something is happening.
@@ -113,8 +137,7 @@ impl ActivityGate {
                 person_active = true;
                 continue;
             }
-            let reach =
-                NEARBY_WIDTHS * (person.bbox[2] - person.bbox[0]).max(person.bbox[3] - person.bbox[1]);
+            let reach = NEARBY_WIDTHS * longer_side(&person.bbox);
             person_active |= self.weak_people.iter().any(|(before, _)| {
                 centre_distance(&person.bbox, before) <= reach
                     && overlap(&person.bbox, before) < MOVED_OVERLAP
@@ -179,15 +202,18 @@ pub fn gate_units<D: FrameDetector>(
         }
         let Some(middle) = unit.frames.get(unit.frames.len() / 2) else { continue };
         let (mut active, mut best, mut best_score) = (false, middle, 0.0);
+        let mut sightings = Vec::with_capacity(unit.frames.len());
         for frame in &unit.frames {
-            let detections = detector.detect(frame)?;
+            let mut detections = detector.detect(frame)?;
             active |= gate.observe(frame.time, &detections);
             let score = person_score(&detections);
             if score > best_score {
                 (best, best_score) = (frame, score);
             }
+            detections.retain(is_subject);
+            sightings.push(Sighting { frame: frame.clone(), detections });
         }
-        verdicts.push(UnitActivity { unit: index, active, frame: best.clone() });
+        verdicts.push(UnitActivity { unit: index, active, frame: best.clone(), sightings });
     }
     Ok(verdicts)
 }
@@ -381,6 +407,8 @@ mod tests {
         let verdicts = gate_units(&[unit], &mut ByPath).expect("invariant: infallible detector");
         assert!(verdicts[0].active);
         assert_eq!(verdicts[0].frame, frames[2]);
+        let seen: Vec<usize> = verdicts[0].sightings.iter().map(|s| s.detections.len()).collect();
+        assert_eq!(seen, vec![1, 0, 1]);
     }
 
     #[test]

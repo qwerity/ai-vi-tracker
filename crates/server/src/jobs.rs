@@ -60,6 +60,7 @@ async fn run(
     let processed = process_video(&video, &work_dir, Arc::clone(client), config, progress).await?;
     let summary = match mode {
         DescribeMode::Frames => processed.summary(),
+        DescribeMode::Details => format!("{}, with details of people and vehicles", processed.summary()),
         DescribeMode::EventClips => format!("{}, from event clips", processed.summary()),
         DescribeMode::WholeVideo => format!("{}, from the whole video", processed.summary()),
     };

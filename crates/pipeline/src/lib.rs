@@ -1,6 +1,7 @@
 //! Runs the whole chain for one video: sample frames, gate them with the
 //! local detector, describe each event with the model, and store the result.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -8,10 +9,11 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 use vit_core::{SecondUnit, Shot};
-use vit_detect::{DetectError, YoloDetector, YoloOptions};
-use vit_events::{Event, EventOptions, UnitActivity, build_events, gate_units};
+use vit_detect::{DetectError, YoloDetector, YoloOptions, save_close_up};
+use vit_events::{Event, EventOptions, UnitActivity, build_events, gate_units, select_close_ups};
 use vit_llm::{
-    ChatClient, DescribedEvent, LlmError, Usage, describe_event, describe_event_clip, expand_records,
+    ChatClient, CloseUpImage, DescribedEvent, LlmError, Usage, describe_event, describe_event_clip,
+    describe_event_details, expand_records,
 };
 use vit_store::{Store, StoreError, StoredEvent, Timeline, TimelineRow, UsageEntry, UsageKind};
 use vit_video::{ClipOptions, PrepareOptions, VideoError, VideoInfo, cut_clip, prepare_units, unit_motion};
@@ -35,8 +37,11 @@ pub enum PipelineError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DescribeMode {
     /// One full-size frame per second of each detected event. Works with any vision model.
-    #[default]
     Frames,
+    /// Frames as in [`DescribeMode::Frames`], described with a typed list of the people,
+    /// vehicles and animals in each event, helped by close-ups cut out by the detector.
+    #[default]
+    Details,
     /// A short video clip of each detected event. Needs a model that accepts video.
     EventClips,
     /// Clips of the whole video, with no detector step: every second is described.
@@ -49,6 +54,7 @@ impl DescribeMode {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Frames => "frames",
+            Self::Details => "details",
             Self::EventClips => "event-clips",
             Self::WholeVideo => "whole-video",
         }
@@ -57,13 +63,15 @@ impl DescribeMode {
     /// Parses [`DescribeMode::as_str`] names.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
-        [Self::Frames, Self::EventClips, Self::WholeVideo].into_iter().find(|mode| mode.as_str() == text)
+        [Self::Frames, Self::Details, Self::EventClips, Self::WholeVideo]
+            .into_iter()
+            .find(|mode| mode.as_str() == text)
     }
 
     /// True if the model is sent video clips instead of frames.
     #[must_use]
     pub fn uses_clips(self) -> bool {
-        self != Self::Frames
+        matches!(self, Self::EventClips | Self::WholeVideo)
     }
 }
 
@@ -80,6 +88,8 @@ pub struct PipelineConfig {
     pub mode: DescribeMode,
     /// How clips are encoded in the clip modes.
     pub clip: ClipOptions,
+    /// Most close-ups shown with one event in the details mode; 0 sends none.
+    pub close_ups: usize,
 }
 
 impl PipelineConfig {
@@ -94,6 +104,7 @@ impl PipelineConfig {
             concurrency: 4,
             mode: DescribeMode::default(),
             clip: ClipOptions::default(),
+            close_ups: 6,
         }
     }
 }
@@ -176,7 +187,58 @@ fn stored_events(units: &[SecondUnit], described: &[DescribedEvent]) -> Vec<Stor
                 camera_name: item.description.camera_name.clone(),
                 left_behind: item.description.left_items(),
                 removed: item.description.removed_items(),
+                entities: item.description.entities.clone(),
             }
+        })
+        .collect()
+}
+
+/// What the gate hands to the describing step.
+struct Gated {
+    events: Vec<Event>,
+    /// Per unit, whether the camera moved.
+    camera_moved: Vec<bool>,
+    /// Per event, the close-ups to show with it; empty lists outside the details mode.
+    close_ups: Vec<Vec<CloseUpImage>>,
+}
+
+/// Saves, for each event, close-ups of the people and vehicles the detector found in it.
+///
+/// Returns one list per event, in event order. Nothing is cut outside the details mode or
+/// when `config.close_ups` is 0.
+fn cut_close_ups(
+    config: &PipelineConfig,
+    verdicts: &[UnitActivity],
+    events: &[Event],
+    folder: &Path,
+) -> Result<Vec<Vec<CloseUpImage>>, PipelineError> {
+    if config.mode != DescribeMode::Details || config.close_ups == 0 {
+        return Ok(vec![Vec::new(); events.len()]);
+    }
+    std::fs::create_dir_all(folder).map_err(|source| VideoError::Io { path: folder.to_owned(), source })?;
+    let by_unit: HashMap<usize, &UnitActivity> =
+        verdicts.iter().map(|verdict| (verdict.unit, verdict)).collect();
+    events
+        .iter()
+        .map(|event| {
+            let sightings = event
+                .units
+                .iter()
+                .filter_map(|unit| by_unit.get(unit))
+                .flat_map(|verdict| &verdict.sightings);
+            select_close_ups(sightings, config.close_ups)
+                .into_iter()
+                .enumerate()
+                .map(|(number, close_up)| {
+                    let path = folder.join(format!("e_{:04}_{number}.jpg", event.index));
+                    save_close_up(&close_up.frame.path, &close_up.bbox, &path)?;
+                    Ok(CloseUpImage {
+                        path,
+                        label: close_up.label.to_owned(),
+                        second: close_up.frame.second(),
+                    })
+                })
+                .collect()
         })
         .collect()
 }
@@ -186,8 +248,9 @@ fn stored_events(units: &[SecondUnit], described: &[DescribedEvent]) -> Vec<Stor
 /// A unit is kept if the detector sees activity in it or the thumbnails show
 /// something large moving, which catches vehicles the detector is unsure of.
 /// In whole-video mode the detector is not loaded and every unit is kept.
-/// Also returns, per unit, whether the camera moved.
-fn gate(config: &PipelineConfig, units: &[SecondUnit]) -> Result<(Vec<Event>, Vec<bool>), PipelineError> {
+/// Also reports, per unit, whether the camera moved, and in the details mode cuts each
+/// event's close-ups into `close_up_dir`.
+fn gate(config: &PipelineConfig, units: &[SecondUnit], close_up_dir: &Path) -> Result<Gated, PipelineError> {
     let motion = unit_motion(units)?;
     let verdicts = if config.mode == DescribeMode::WholeVideo {
         units
@@ -195,7 +258,7 @@ fn gate(config: &PipelineConfig, units: &[SecondUnit]) -> Result<(Vec<Event>, Ve
             .enumerate()
             .filter_map(|(unit, item)| {
                 let frame = item.frames.get(item.frames.len() / 2)?.clone();
-                Some(UnitActivity { unit, active: true, frame })
+                Some(UnitActivity { unit, active: true, frame, sightings: Vec::new() })
             })
             .collect()
     } else {
@@ -207,7 +270,8 @@ fn gate(config: &PipelineConfig, units: &[SecondUnit]) -> Result<(Vec<Event>, Ve
         verdicts
     };
     let events = build_events(units, &verdicts, config.events);
-    Ok((events, motion.iter().map(|unit| unit.camera_moved).collect()))
+    let close_ups = cut_close_ups(config, &verdicts, &events, close_up_dir)?;
+    Ok(Gated { events, camera_moved: motion.iter().map(|unit| unit.camera_moved).collect(), close_ups })
 }
 
 /// Everything a describing task needs; shared by all events of one video.
@@ -215,14 +279,40 @@ struct DescribeJob {
     client: Arc<ChatClient>,
     units: Arc<Vec<SecondUnit>>,
     camera_moved: Arc<Vec<bool>>,
-    /// Source video and the folder for clips, in the clip modes.
-    clips: Option<(PathBuf, PathBuf, ClipOptions)>,
+    shown: Shown,
+}
+
+/// What the model is shown of each event.
+enum Shown {
+    Frames,
+    /// Frames plus each event's close-ups, indexed by event.
+    Details(Vec<Vec<CloseUpImage>>),
+    /// A clip of each event, cut from the source video into a folder.
+    Clips {
+        video: PathBuf,
+        folder: PathBuf,
+        options: ClipOptions,
+    },
 }
 
 impl DescribeJob {
     async fn describe(&self, event: &Event) -> Result<vit_llm::EventDescription, PipelineError> {
-        let Some((video, folder, options)) = &self.clips else {
-            return Ok(describe_event(&self.client, &self.units, event, &self.camera_moved).await?);
+        let (video, folder, options) = match &self.shown {
+            Shown::Frames => {
+                return Ok(describe_event(&self.client, &self.units, event, &self.camera_moved).await?);
+            }
+            Shown::Details(close_ups) => {
+                let shown = close_ups.get(event.index).map_or(&[][..], Vec::as_slice);
+                return Ok(describe_event_details(
+                    &self.client,
+                    &self.units,
+                    event,
+                    &self.camera_moved,
+                    shown,
+                )
+                .await?);
+            }
+            Shown::Clips { video, folder, options } => (video, folder, options),
         };
         let span = |index: Option<&usize>| index.and_then(|i| self.units.get(*i));
         let start = span(event.units.first()).map_or(0.0, SecondUnit::t_start);
@@ -290,26 +380,30 @@ pub async fn process_video(
     progress(STEP_DETECT);
     let started = Instant::now();
     let (gate_config, gate_units_list) = (Arc::clone(&config), Arc::clone(&units));
-    let (events, camera_moved) =
-        tokio::task::spawn_blocking(move || gate(&gate_config, &gate_units_list)).await??;
+    let close_up_dir = work_dir.join("closeups");
+    let Gated { events, camera_moved, close_ups } =
+        tokio::task::spawn_blocking(move || gate(&gate_config, &gate_units_list, &close_up_dir)).await??;
     let camera_moved = Arc::new(camera_moved);
     let gate_tool = if config.mode == DescribeMode::WholeVideo { "not used" } else { &detector_name };
     steps.push(step(STEP_DETECT, gate_tool, started, Usage::default()));
 
     progress(&format!("Describing {} events", events.len()));
     let (started, before) = (Instant::now(), client.usage());
-    let clips = if config.mode.uses_clips() {
-        let folder = work_dir.join("clips");
-        std::fs::create_dir_all(&folder).map_err(|source| VideoError::Io { path: folder.clone(), source })?;
-        Some((video.to_owned(), folder, config.clip))
-    } else {
-        None
+    let shown = match config.mode {
+        DescribeMode::Frames => Shown::Frames,
+        DescribeMode::Details => Shown::Details(close_ups),
+        DescribeMode::EventClips | DescribeMode::WholeVideo => {
+            let folder = work_dir.join("clips");
+            std::fs::create_dir_all(&folder)
+                .map_err(|source| VideoError::Io { path: folder.clone(), source })?;
+            Shown::Clips { video: video.to_owned(), folder, options: config.clip }
+        }
     };
     let job = DescribeJob {
         client: Arc::clone(&client),
         units: Arc::clone(&units),
         camera_moved: Arc::clone(&camera_moved),
-        clips,
+        shown,
     };
     let described = describe_all(job, events, config.concurrency).await?;
     steps.push(step(STEP_DESCRIBE, client.model(), started, client.usage().since(before)));
@@ -380,6 +474,34 @@ mod tests {
     }
 
     #[test]
+    fn mode_names_parse_back_and_only_the_clip_modes_use_clips() {
+        let modes =
+            [DescribeMode::Frames, DescribeMode::Details, DescribeMode::EventClips, DescribeMode::WholeVideo];
+        for mode in modes {
+            assert_eq!(DescribeMode::parse(mode.as_str()), Some(mode));
+        }
+        assert_eq!(modes.map(DescribeMode::uses_clips), [false, false, true, true]);
+        assert_eq!(DescribeMode::parse("other"), None);
+    }
+
+    #[test]
+    fn close_ups_are_cut_only_in_the_details_mode_and_only_when_asked_for() {
+        let events = [Event { index: 0, shot: 0, units: vec![0], frames: Vec::new() }];
+        let folder = std::env::temp_dir().join(format!("vit-pipeline-close-ups-{}", std::process::id()));
+        let mut config = PipelineConfig::new(PathBuf::from("detector.onnx"));
+        config.mode = DescribeMode::Frames;
+        let cut = |config: &PipelineConfig| cut_close_ups(config, &[], &events, &folder);
+        assert_eq!(cut(&config).expect("nothing to cut"), vec![Vec::new()]);
+        config.mode = DescribeMode::Details;
+        config.close_ups = 0;
+        assert_eq!(cut(&config).expect("nothing to cut"), vec![Vec::new()]);
+        assert!(!folder.exists(), "no folder is made when no close-ups are wanted");
+        config.close_ups = 6;
+        assert_eq!(cut(&config).expect("no detections, so nothing to cut"), vec![Vec::new()]);
+        std::fs::remove_dir_all(&folder).expect("invariant: temp dir is removable");
+    }
+
+    #[test]
     fn shots_are_listed_once_in_order() {
         let (a, b) = (Shot { index: 0, start: 0.0, end: 2.0 }, Shot { index: 1, start: 2.0, end: 3.0 });
         let units = [unit(0, a), unit(1, a), unit(2, b)];
@@ -400,6 +522,7 @@ mod tests {
                 left_behind: vec![vit_llm::SceneChange { item: "bag".to_owned(), second: 4 }],
                 removed: Vec::new(),
                 seconds: Vec::new(),
+                entities: Vec::new(),
             },
         }];
         let stored = stored_events(&units, &described);

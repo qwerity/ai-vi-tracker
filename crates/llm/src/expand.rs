@@ -244,6 +244,7 @@ mod tests {
                     .map(|s| SceneChange { item: (*s).to_owned(), second: seconds[0] })
                     .collect(),
                 removed: Vec::new(),
+                entities: Vec::new(),
                 seconds: seconds
                     .iter()
                     .map(|second| EventSecond {

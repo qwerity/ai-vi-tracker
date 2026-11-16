@@ -50,7 +50,8 @@ and `--ask-model` (default `anthropic/claude-haiku-5.5`), `--api-key-name`, `--e
 
 | Mode | What happens | Model |
 |---|---|---|
-| `frames` (default) | The detector picks the active seconds; each event is sent as one full-size frame per second | `--describe-model`, any vision model |
+| `details` (default) | As `frames`, but the model lists every person, vehicle and animal of the event once with typed details (clothing, colours, carried items, vehicle type, make, plate), and is also shown enlarged close-ups the detector cut out (`--close-ups`, default 6 per event, 0 for none) | `--describe-model`, any vision model |
+| `frames` | The detector picks the active seconds; each event is sent as one full-size frame per second | `--describe-model`, any vision model |
 | `event-clips` | Same detector step; each event is sent as a short video clip | `--video-model` (default `meta/muse-ember`), must accept video |
 | `whole-video` | No detector: the whole video is sent as consecutive clips of up to 20 seconds | `--video-model` |
 
@@ -105,6 +106,12 @@ video several times without storing it and adds time per step and cost per run, 
 average, lowest and highest score. Results vary between runs (87% to 100% on the first video),
 so compare averages of several runs, not single runs. For your own video, pass `--truth` and
 `--facts` instead of `--fixture`.
+
+Both also report a second figure, "details", when `tests/fixtures/<N>_details.json` exists (or
+`--details FILE` is given): finer facts about each person and vehicle, such as clothing,
+colours, carried items, vehicle type and make. A fact with `"mode": "none"` is the opposite
+check: it is a hit only if nothing in its window matches, for details that cannot be seen in
+the video (no number plate is legible in either test video) and so must not be reported.
 
 ## Development
 

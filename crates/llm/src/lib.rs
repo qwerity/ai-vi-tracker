@@ -2,10 +2,12 @@
 //! and turns its account of an event into per-second timeline records.
 
 mod client;
+mod details;
 mod event;
 mod expand;
 
 pub use client::{ChatClient, ChatOptions, OPENROUTER_URL, Usage, extract_json};
+pub use details::{CloseUpImage, DETAIL_PROMPT, describe_event_details, detail_schema};
 pub use event::{
     CLIP_PROMPT, EVENT_PROMPT, EventDescription, EventSecond, SceneChange, describe_event,
     describe_event_clip, event_schema,

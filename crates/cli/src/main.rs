@@ -36,10 +36,14 @@ struct Common {
     /// Model that describes events.
     #[arg(long, global = true, default_value = "anthropic/claude-haiku-5.5")]
     describe_model: String,
-    /// What the describing model is shown: frames of each event, a clip of each event, or
-    /// clips of the whole video with no detector step.
-    #[arg(long, global = true, default_value = "frames", value_parser = parse_mode)]
+    /// What the describing model is shown: frames with details of every person and vehicle,
+    /// plain frames of each event, a clip of each event, or clips of the whole video with no
+    /// detector step.
+    #[arg(long, global = true, default_value = "details", value_parser = parse_mode)]
     describe_mode: DescribeMode,
+    /// Most close-ups of people and vehicles shown with one event in the details mode; 0 sends none.
+    #[arg(long, global = true, default_value_t = 6)]
+    close_ups: usize,
     /// Model that describes events from video clips (the two clip modes); it must accept video.
     #[arg(long, global = true, default_value = "meta/muse-ember")]
     video_model: String,
@@ -60,10 +64,18 @@ struct Common {
     env_file: PathBuf,
 }
 
-/// Where the ground truth and the fact list are.
+/// A ground truth with its fact list and, if there is one, its list of detail facts.
+struct Loaded {
+    truth: Vec<vit_core::SecondRecord>,
+    facts: Vec<vit_score::Fact>,
+    details: Option<Vec<vit_score::Fact>>,
+}
+
+/// Where the ground truth and the fact lists are.
 #[derive(Args)]
 struct Reference {
-    /// Test video number: uses `<fixtures>/<N>_ground_truth.jsonl` and `<fixtures>/<N>_facts.json`.
+    /// Test video number: uses `<fixtures>/<N>_ground_truth.jsonl`, `<fixtures>/<N>_facts.json` and,
+    /// if it exists, `<fixtures>/<N>_details.json`.
     #[arg(long, conflicts_with_all = ["truth", "facts"], required_unless_present_all = ["truth", "facts"])]
     fixture: Option<String>,
     /// Folder holding the numbered ground truths and fact lists.
@@ -75,22 +87,29 @@ struct Reference {
     /// Fact list, a JSON array.
     #[arg(long, requires = "truth")]
     facts: Option<PathBuf>,
+    /// Detail facts (clothing, colours, makes, plates), a JSON array scored separately.
+    #[arg(long, conflicts_with = "fixture")]
+    details: Option<PathBuf>,
 }
 
 impl Reference {
-    fn load(&self) -> anyhow::Result<(Vec<vit_core::SecondRecord>, Vec<vit_score::Fact>)> {
-        let (truth, facts) = match (&self.fixture, &self.truth, &self.facts) {
+    fn load(&self) -> anyhow::Result<Loaded> {
+        let (truth, facts, details) = match (&self.fixture, &self.truth, &self.facts) {
             (Some(number), _, _) => (
                 self.fixtures.join(format!("{number}_ground_truth.jsonl")),
                 self.fixtures.join(format!("{number}_facts.json")),
+                Some(self.fixtures.join(format!("{number}_details.json"))).filter(|path| path.is_file()),
             ),
-            (None, Some(truth), Some(facts)) => (truth.clone(), facts.clone()),
+            (None, Some(truth), Some(facts)) => (truth.clone(), facts.clone(), self.details.clone()),
             _ => bail!("give --fixture N, or both --truth and --facts"),
         };
-        Ok((
-            load_timeline(&truth).context("could not load the ground truth")?,
-            load_facts(&facts).context("could not load the fact list")?,
-        ))
+        Ok(Loaded {
+            truth: load_timeline(&truth).context("could not load the ground truth")?,
+            facts: load_facts(&facts).context("could not load the fact list")?,
+            details: details
+                .map(|path| load_facts(&path).context("could not load the detail facts"))
+                .transpose()?,
+        })
     }
 }
 
@@ -202,7 +221,7 @@ fn open_store(common: &Common) -> anyhow::Result<Store> {
 }
 
 fn parse_mode(text: &str) -> Result<DescribeMode, String> {
-    DescribeMode::parse(text).ok_or_else(|| "expected frames, event-clips or whole-video".to_owned())
+    DescribeMode::parse(text).ok_or_else(|| "expected frames, details, event-clips or whole-video".to_owned())
 }
 
 fn pipeline_config(common: &Common) -> anyhow::Result<Arc<PipelineConfig>> {
@@ -213,7 +232,16 @@ fn pipeline_config(common: &Common) -> anyhow::Result<Arc<PipelineConfig>> {
     config.mode = common.describe_mode;
     config.clip.fps = common.clip_fps;
     config.clip.max_width = common.clip_width;
+    config.close_ups = common.close_ups;
     Ok(Arc::new(config))
+}
+
+/// The describe mode as shown in bench results, with the close-up limit in the details mode.
+fn mode_text(common: &Common) -> String {
+    match common.describe_mode {
+        DescribeMode::Details => format!("details, up to {} close-ups", common.close_ups),
+        mode => mode.as_str().to_owned(),
+    }
 }
 
 /// The model that describes events in the chosen mode: the video model for the clip modes.
@@ -362,23 +390,52 @@ fn score_line(result: &Score) -> String {
     )
 }
 
+/// One line: detail facts found and the ones that were not.
+fn details_line(result: &Score) -> String {
+    let weak: Vec<&str> = result.weak_facts().iter().map(|(name, _)| *name).collect();
+    format!(
+        "details {:.1}% ({} of {}) | not found: {}",
+        result.facts_found() * 100.0,
+        result.fact_recall.len() - weak.len(),
+        result.fact_recall.len(),
+        if weak.is_empty() { "nothing".to_owned() } else { weak.join("; ") }
+    )
+}
+
 fn score_timelines(reference: &Reference, timelines: &[PathBuf]) -> anyhow::Result<()> {
-    let (truth, facts) = reference.load()?;
+    let loaded = reference.load()?;
     for path in timelines {
         let predicted = load_timeline(path).with_context(|| format!("could not load {}", path.display()))?;
-        let result = score(&truth, &predicted, &facts).context("could not score the timeline")?;
+        let result =
+            score(&loaded.truth, &predicted, &loaded.facts).context("could not score the timeline")?;
         println!("{}: {}", path.display(), score_line(&result));
+        if let Some(details) = &loaded.details {
+            let result =
+                score(&loaded.truth, &predicted, details).context("could not score the detail facts")?;
+            println!("    {}", details_line(&result));
+        }
     }
     Ok(())
 }
 
+/// Average, lowest and highest of a list of percentages, as text.
+fn spread(values: &[f64]) -> String {
+    #[expect(clippy::cast_precision_loss)]
+    let count = values.len().max(1) as f64;
+    let (low, high) =
+        values.iter().fold((f64::MAX, f64::MIN), |(low, high), value| (low.min(*value), high.max(*value)));
+    format!("average {:.1}% (lowest {low:.1}%, highest {high:.1}%)", values.iter().sum::<f64>() / count)
+}
+
 async fn bench(common: &Common, video: &Path, reference: &Reference, runs: u32) -> anyhow::Result<()> {
-    let (truth, facts) = reference.load()?;
+    let Loaded { truth, facts, details } = reference.load()?;
     let key = api_key(common)?;
     let video = video.canonicalize().with_context(|| format!("video {} not found", video.display()))?;
     let work_dir = common.data_dir.join("bench");
-    let (mut found, mut seconds, mut dollars) = (Vec::new(), 0.0, 0.0);
-    for run in 1..=runs.max(1) {
+    let runs = runs.max(1);
+    let (mut found, mut details_found, mut seconds, mut dollars) = (Vec::new(), Vec::new(), 0.0, 0.0);
+    let mut tokens = (0, 0);
+    for run in 1..=runs {
         // A fresh client per run, so its usage is this run's alone.
         let describe = client(describe_model(common), &key)?;
         let started = std::time::Instant::now();
@@ -403,22 +460,34 @@ async fn bench(common: &Common, video: &Path, reference: &Reference, runs: u32) 
             steps.join(", "),
             micros_to_dollars(usage.cost_micros)
         );
+        println!("    input tokens {}, output tokens {}", usage.input_tokens, usage.output_tokens);
+        if let Some(details) = &details {
+            let result = score(&truth, &records, details).context("could not score the detail facts")?;
+            println!("    {}", details_line(&result));
+            details_found.push(result.facts_found() * 100.0);
+        }
+        tokens = (tokens.0 + usage.input_tokens, tokens.1 + usage.output_tokens);
         found.push(result.facts_found() * 100.0);
         seconds += elapsed;
         dollars += micros_to_dollars(usage.cost_micros);
     }
-    let count = f64::from(runs.max(1));
-    let (low, high) =
-        found.iter().fold((f64::MAX, f64::MIN), |(low, high), value| (low.min(*value), high.max(*value)));
+    let count = f64::from(runs);
+    let details_text = if details_found.is_empty() {
+        String::new()
+    } else {
+        format!(", details {}", spread(&details_found))
+    };
     println!(
-        "{} runs of {} with {} ({}): facts average {:.1}% (lowest {low:.1}%, highest {high:.1}%), {:.1}s and ${:.4} per run",
-        runs.max(1),
+        "{} runs of {} with {} ({}): facts {}{details_text}, {:.1}s and ${:.4} per run, {} input and {} output tokens per run",
+        runs,
         video.file_name().and_then(|name| name.to_str()).unwrap_or("video"),
         describe_model(common),
-        common.describe_mode.as_str(),
-        found.iter().sum::<f64>() / count,
+        mode_text(common),
+        spread(&found),
         seconds / count,
-        dollars / count
+        dollars / count,
+        tokens.0 / u64::from(runs),
+        tokens.1 / u64::from(runs)
     );
     // The sampled frames are only needed while a run is in progress.
     std::fs::remove_dir_all(&work_dir).with_context(|| format!("could not remove {}", work_dir.display()))

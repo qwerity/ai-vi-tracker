@@ -1,10 +1,12 @@
 //! Local object detection used to decide which seconds are worth describing.
 
+mod closeup;
 mod decode;
 mod yolo;
 
 use vit_core::Frame;
 
+pub use closeup::save_close_up;
 pub use decode::{COCO_CLASSES, Letterbox, decode_predictions};
 pub use yolo::{YoloDetector, YoloOptions};
 
@@ -15,10 +17,21 @@ pub enum DetectError {
     Load { path: String, message: String },
     #[error("cannot read frame {path}: {message}")]
     Image { path: String, message: String },
+    #[error("cannot save close-up {path}: {message}")]
+    CloseUp { path: String, message: String },
     #[error("detector inference failed: {0}")]
     Inference(String),
     #[error("unexpected detector output shape {0:?}")]
     OutputShape(Vec<i64>),
+}
+
+/// Reads a saved frame as an RGB picture.
+fn open_rgb(path: &std::path::Path) -> Result<image::RgbImage, DetectError> {
+    let opened = image::open(path).map_err(|error| DetectError::Image {
+        path: path.display().to_string(),
+        message: error.to_string(),
+    })?;
+    Ok(opened.into_rgb8())
 }
 
 /// One detected object; `bbox` is `[x1, y1, x2, y2]` as fractions of the frame size.

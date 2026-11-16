@@ -2,7 +2,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vit_core::{Lighting, SecondUnit};
+use vit_core::{Entity, Lighting, SecondUnit};
 use vit_events::Event;
 
 use crate::{ChatClient, LlmError};
@@ -66,6 +66,10 @@ pub struct EventDescription {
     pub seconds: Vec<EventSecond>,
     pub left_behind: Vec<SceneChange>,
     pub removed: Vec<SceneChange>,
+    /// The people, vehicles and animals of the event with their details; filled only by
+    /// [`crate::describe_event_details`].
+    #[serde(default)]
+    pub entities: Vec<Entity>,
 }
 
 /// An object that appeared in or disappeared from the scene during an event.
@@ -91,27 +95,42 @@ impl EventDescription {
     }
 }
 
-/// JSON schema the model's reply must follow.
-#[must_use]
-pub fn event_schema() -> Value {
+/// Schema of a string that may be null.
+pub(crate) fn optional_string() -> Value {
+    json!({"anyOf": [{"type": "string"}, {"type": "null"}]})
+}
+
+/// Schema of one second's entry. `who` names the field listing who is in view and
+/// `who_schema` is that field's schema; the other fields are the same in every mode.
+pub(crate) fn second_schema(who: &str, who_schema: Value) -> Value {
     let strings = json!({"type": "array", "items": {"type": "string"}});
-    let optional = json!({"anyOf": [{"type": "string"}, {"type": "null"}]});
-    let second = json!({
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["second", "caption", "actors", "actions", "objects", "change",
-                     "environment_change", "overlay_timestamp"],
-        "properties": {
-            "second": {"type": "integer"},
-            "caption": {"type": "string", "description": "One or two factual sentences on what happens this second."},
-            "actors": strings,
-            "actions": strings,
-            "objects": strings,
-            "change": {"type": "string", "description": "What changed since the previous second; empty if nothing."},
-            "environment_change": {"type": "string", "description": "How the setting changed this second; or empty."},
-            "overlay_timestamp": optional,
-        },
-    });
+    let fields = [
+        ("second", json!({"type": "integer"})),
+        (
+            "caption",
+            json!({"type": "string", "description": "One or two factual sentences on what happens this second."}),
+        ),
+        (who, who_schema),
+        ("actions", strings.clone()),
+        ("objects", strings),
+        (
+            "change",
+            json!({"type": "string", "description": "What changed since the previous second; empty if nothing."}),
+        ),
+        (
+            "environment_change",
+            json!({"type": "string", "description": "How the setting changed this second; or empty."}),
+        ),
+        ("overlay_timestamp", optional_string()),
+    ];
+    let required: Vec<&str> = fields.iter().map(|(name, _)| *name).collect();
+    let properties: serde_json::Map<String, Value> =
+        fields.iter().map(|(name, schema)| ((*name).to_owned(), schema.clone())).collect();
+    json!({"type": "object", "additionalProperties": false, "required": required, "properties": properties})
+}
+
+/// Schemas of the `left_behind` and `removed` lists, in that order.
+pub(crate) fn scene_change_schemas() -> (Value, Value) {
     let changes = |description: &str| {
         json!({
             "type": "array",
@@ -124,6 +143,23 @@ pub fn event_schema() -> Value {
             },
         })
     };
+    (
+        changes(
+            "Objects present in the last frame but not in the first, each with the \
+             second in which it first appears or is put down.",
+        ),
+        changes(
+            "Objects present in the first frame but gone in the last, each with the \
+             second in which it is last seen.",
+        ),
+    )
+}
+
+/// JSON schema the model's reply must follow.
+#[must_use]
+pub fn event_schema() -> Value {
+    let second = second_schema("actors", json!({"type": "array", "items": {"type": "string"}}));
+    let (left_behind, removed) = scene_change_schemas();
     // Field order matters: the model writes fields in this order, so the per-second walk-through
     // comes before the lists that depend on having compared the whole event.
     json!({
@@ -134,14 +170,42 @@ pub fn event_schema() -> Value {
             "summary": {"type": "string", "description": "Two or three sentences on what happened in the event."},
             "environment": {"type": "string", "description": "Where we are: setting, background, fixed objects."},
             "lighting": {"type": "string", "enum": Lighting::ALL.map(Lighting::as_str)},
-            "camera_name": optional,
+            "camera_name": optional_string(),
             "seconds": {"type": "array", "items": second},
-            "left_behind": changes("Objects present in the last frame but not in the first, each with the \
-                 second in which it first appears or is put down."),
-            "removed": changes("Objects present in the first frame but gone in the last, each with the \
-                 second in which it is last seen."),
+            "left_behind": left_behind,
+            "removed": removed,
         },
     })
+}
+
+/// A saved JPEG as an image part of a chat message.
+pub(crate) async fn image_part(path: &std::path::Path) -> Result<Value, LlmError> {
+    let bytes = tokio::fs::read(path)
+        .await
+        .map_err(|source| LlmError::Frame { path: path.display().to_string(), source })?;
+    let mut url = String::with_capacity(23 + bytes.len().div_ceil(3) * 4);
+    url.push_str("data:image/jpeg;base64,");
+    STANDARD.encode_string(&bytes, &mut url);
+    Ok(json!({"type": "image_url", "image_url": {"url": url}}))
+}
+
+/// The frames of an event as message parts: each frame preceded by a label naming its
+/// second, and saying so if the camera moved in it.
+pub(crate) async fn frame_parts(
+    units: &[SecondUnit],
+    event: &Event,
+    camera_moved: &[bool],
+) -> Result<Vec<Value>, LlmError> {
+    let mut content = Vec::with_capacity(event.frames.len() * 2);
+    for (unit_index, frame) in event.units.iter().zip(&event.frames) {
+        let second = units.get(*unit_index).map_or(0, |unit| unit.second);
+        let moved = camera_moved.get(*unit_index).copied().unwrap_or(false);
+        let label =
+            if moved { format!("Second {second} (the camera moved):") } else { format!("Second {second}:") };
+        content.push(json!({"type": "text", "text": label}));
+        content.push(image_part(&frame.path).await?);
+    }
+    Ok(content)
 }
 
 async fn event_messages(
@@ -149,21 +213,7 @@ async fn event_messages(
     event: &Event,
     camera_moved: &[bool],
 ) -> Result<Value, LlmError> {
-    let mut content = Vec::with_capacity(event.frames.len() * 2);
-    for (unit_index, frame) in event.units.iter().zip(&event.frames) {
-        let bytes = tokio::fs::read(&frame.path)
-            .await
-            .map_err(|source| LlmError::Frame { path: frame.path.display().to_string(), source })?;
-        let second = units.get(*unit_index).map_or(0, |unit| unit.second);
-        let moved = camera_moved.get(*unit_index).copied().unwrap_or(false);
-        let label =
-            if moved { format!("Second {second} (the camera moved):") } else { format!("Second {second}:") };
-        content.push(json!({"type": "text", "text": label}));
-        let mut url = String::with_capacity(23 + bytes.len().div_ceil(3) * 4);
-        url.push_str("data:image/jpeg;base64,");
-        STANDARD.encode_string(&bytes, &mut url);
-        content.push(json!({"type": "image_url", "image_url": {"url": url}}));
-    }
+    let content = frame_parts(units, event, camera_moved).await?;
     Ok(json!([
         {"role": "system", "content": EVENT_PROMPT},
         {"role": "user", "content": content},

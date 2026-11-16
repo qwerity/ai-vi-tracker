@@ -65,6 +65,7 @@
   .event, .row { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 9px 11px; text-align: left; color: var(--ink); width: 100%; }
   .time { font-family: var(--mono); font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
   .left { display: block; margin-top: 4px; font-size: 13px; color: var(--warn); }
+  .who { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
   .rows { display: grid; gap: 4px; }
   .row { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; padding: 6px 10px; background: var(--idle); border-color: transparent; font-size: 14px; }
   .row.active { background: var(--active); }
@@ -199,7 +200,8 @@
     <label class="drop" id="drop">Choose a video or drop it here<input type="file" id="file" accept="video/*,.mkv,.ts"></label>
     <label class="mode" for="mode">Describe from
       <select id="mode">
-        <option value="frames">Frames of each event (default)</option>
+        <option value="details">Frames, with details of each person and vehicle (default)</option>
+        <option value="frames">Frames of each event</option>
         <option value="event-clips">Video clips of each event</option>
         <option value="whole-video">The whole video, no detector</option>
       </select>
@@ -277,7 +279,7 @@ function renderVideos() {
     const button = el("button");
     button.type = "button";
     button.setAttribute("aria-current", String(video.id === state.current));
-    const mode = { "event-clips": "event clips", "whole-video": "whole video" }[video.mode];
+    const mode = { frames: "frames only", "event-clips": "event clips", "whole-video": "whole video" }[video.mode];
     button.append(el("span", "name", video.name), el("span", `state ${video.status}`, [size(video), mode, statusText(video)].filter(Boolean).join(" · ")));
     button.addEventListener("click", () => select(video.id));
     const item = el("li");
@@ -372,6 +374,7 @@ function renderEvents(events) {
     card.append(el("span", "time", `${clock(event.t_start)} – ${clock(event.t_end)}`), el("div", "", event.summary));
     if (event.left_behind.length) card.append(el("span", "left", `Left behind: ${event.left_behind.join("; ")}`));
     if (event.removed.length) card.append(el("span", "left", `Removed: ${event.removed.join("; ")}`));
+    for (const label of event.entity_labels) card.append(el("span", "who", label));
     card.addEventListener("click", () => seek(event.t_start, event.t_end));
     return card;
   }));
@@ -654,7 +657,7 @@ function renderUsageVideo(video) {
   };
   const measured = video.steps.length > 0;
   const title = el("span", "name", video.name);
-  const modeName = { frames: "frames of each event", "event-clips": "clip of each event", "whole-video": "whole video, no detector" };
+  const modeName = { frames: "frames of each event", details: "frames, with details of each person and vehicle", "event-clips": "clip of each event", "whole-video": "whole video, no detector" };
   const details = [size(video), modeName[video.mode]].filter(Boolean).join(" · ");
   if (details) title.append(el("small", "", details));
   summary.append(

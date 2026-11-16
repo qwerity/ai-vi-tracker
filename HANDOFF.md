@@ -1,6 +1,6 @@
 # ai-vi-tracker — handoff
 
-State as of 2026-11-12. `README.md` says how to build and run. This file covers what the
+State as of 2026-11-16. `README.md` says how to build and run. This file covers what the
 project is for, where its results live, what is weak and what is left.
 
 ## Goal
@@ -25,10 +25,16 @@ How a video is processed:
 4. **Building and saving the timeline** (local, SQLite with full-text search): one record
    per second; idle seconds are filled in for free.
 
-Step 3 has two alternatives, chosen per video (`--describe-mode`, or the "Describe from" menu):
+Step 3 runs in the `details` mode by default: the model also lists every person, vehicle and
+animal of an event once with fixed fields (clothing, colours, carried items, vehicle type,
+make, plate), and is shown close-ups that the detector cut out. It finds more of the fine
+details than plain frames (the `frames` mode) for 15 to 20% more cost; see "Details of
+people and vehicles" on the Investigations page.
+
+Step 3 has two more alternatives, chosen per video (`--describe-mode`, or the "Describe from" menu):
 a short video clip of each event instead of frames, or the whole video as consecutive clips
-with no detector step. Both use a model that accepts video (Muse Ember by default). Frames
-is the default; see "Frames or video clips?" on the Investigations page for the comparison.
+with no detector step. Both use a model that accepts video (Muse Ember by default); see "Frames or video clips?" on
+the Investigations page for the comparison.
 
 Questions about a processed video have two modes: **Ask** gives a written answer with time
 ranges (the model is chosen on the Workflow & usage page); **Find** uses a decision model
@@ -37,24 +43,26 @@ ranges (the model is chosen on the Workflow & usage page); **Find** uses a decis
 ## Where the results are
 
 - **Investigations page** (`/#investigations`): what was tested and why each option was
-  chosen. Fourteen entries: describer model, frame size, whole video against frames, taggers,
+  chosen. Fifteen entries: describer model, frame size, whole video against frames, taggers,
   local detector, naming objects locally, SAM 3.1, the activity gate, per-second against
   per-event calls, frames against video clips, cut detection, accuracy of the finished pipeline, the model that answers questions,
-  and decision models for questions. The text is `crates/store/investigations.json`; it is
+  decision models for questions, and details of people and vehicles. The text is `crates/store/investigations.json`; it is
   copied into the database each time it is opened. To add or correct one, edit the file and
   rebuild.
 - **Workflow & usage page** (`/#usage`): the steps with the models and settings in use, and
   the measured time and cost of every step and question, per video.
 
-Current figures, for orientation: about 96% of expected facts on the first test video and
-98% on the second, at $0.023 and $0.144 per run. A single run can land between 87% and 100%.
+Current figures, for orientation, in the default details mode (three runs each): 96.8% of
+expected facts on the first test video and 99.8% on the second, 81.0% and 89.6% of the detail
+facts, at $0.027 and $0.165 per run. A single run can land between 87% and 100% on the first
+video's expected facts.
 
 ## Test videos and ground truth
 
 | Fixture | What it is | Ground truth |
 |---|---|---|
-| `tests/fixtures/1_1080p_5001k.mp4` | Newport City Council fly-tipping video from Facebook (`yt-dlp`), 49 s: four incidents at one utility cabinet, one of them at night | `1_ground_truth.jsonl` (54 records), `1_facts.json` (21 facts) |
-| `tests/fixtures/2_1080p.mp4` | Street camera compilation supplied by the user, 467 s, about 21 clips | `2_ground_truth.jsonl` (467 records, segment level), `2_facts.json` (44 facts) |
+| `tests/fixtures/1_1080p_5001k.mp4` | Newport City Council fly-tipping video from Facebook (`yt-dlp`), 49 s: four incidents at one utility cabinet, one of them at night | `1_ground_truth.jsonl` (54 records), `1_facts.json` (21 facts), `1_details.json` (42 detail facts) |
+| `tests/fixtures/2_1080p.mp4` | Street camera compilation supplied by the user, 467 s, about 21 clips | `2_ground_truth.jsonl` (467 records, segment level), `2_facts.json` (44 facts), `2_details.json` (238 detail facts) |
 
 Only `1_360p_sd.mp4` is in git; the other videos are too large. The other `1_*.mp4` files are
 lower-quality versions of the first video used for the frame-size test.
@@ -111,6 +119,11 @@ file already exists.
 - **The detector step is the slowest part** (about 90 ms per frame, over half the total time).
 - **Find sees only event summaries**, so it cannot find a detail a summary leaves out.
 - **The overlay timestamp is only extrapolated in `DD/MM/YYYY HH:MM:SS` format.**
+- **Number plates have not been measured**: none is legible in either test video. Vehicle
+  makes are named for two of the four with a clear badge, in every mode.
+- **The detail fact lists (`N_details.json`) have not been checked by a person.** Five
+  mistakes they exposed in `2_ground_truth.jsonl` were corrected on 2026-11-16; two fact names
+  in `2_facts.json` ("dog walker in red", "dog walker in pink") still carry the old wording.
 - **Privacy:** the footage shows identifiable people. Descriptions use appearance only; there
   is no face recognition.
 

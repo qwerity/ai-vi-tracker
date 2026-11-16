@@ -51,8 +51,9 @@ why, tables, notes); that file is the project's decision log and is shown in the
 - ONNX Runtime allows one environment per process; `vit-detect` creates it once.
 - Model cost comes from `usage.cost` in the OpenRouter reply; decision-model cost is worked
   out from listed prices in `vit-find`.
-- The frame prompt (`EVENT_PROMPT`) and the clip prompt (`CLIP_PROMPT`) are separate on
-  purpose: changing one must not change the other's measured results.
+- The frame prompt (`EVENT_PROMPT`), the clip prompt (`CLIP_PROMPT`) and the details prompt
+  (`DETAIL_PROMPT`) are separate on purpose: changing one must not change the others'
+  measured results.
 - A video's work folder is `data/videos/<id>`; `bench` uses `data/bench` and removes it.
 
 ## Not in git

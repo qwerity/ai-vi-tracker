@@ -100,10 +100,11 @@ pub fn group_by_second(frames: &[Frame], shots: &[Shot]) -> Vec<SecondUnit> {
     let mut grouped: BTreeMap<(u32, usize), (Shot, Vec<Frame>)> = BTreeMap::new();
     for frame in frames {
         if let Some(shot) = shots.iter().find(|shot| shot.contains(frame.time)) {
-            // Truncation is intended: the unit key is the whole second the frame falls in.
-            #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            let second = frame.time.floor() as u32;
-            grouped.entry((second, shot.index)).or_insert_with(|| (*shot, Vec::new())).1.push(frame.clone());
+            grouped
+                .entry((frame.second(), shot.index))
+                .or_insert_with(|| (*shot, Vec::new()))
+                .1
+                .push(frame.clone());
         }
     }
     grouped.into_iter().map(|((second, _), (shot, frames))| SecondUnit { second, shot, frames }).collect()

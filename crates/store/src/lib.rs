@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
-use vit_core::{Lighting, SecondRecord, Shot};
+use vit_core::{Entity, Lighting, SecondRecord, Shot};
 
 pub use investigations::{Chart, ChartBar, ChartPanel, Investigation, ResultTable};
 pub use search::match_query;
@@ -76,7 +76,7 @@ pub struct Video {
     /// Picture size in pixels, known once the video has been processed.
     pub width: Option<u32>,
     pub height: Option<u32>,
-    /// What the describing model was shown: `frames`, `event-clips` or `whole-video`.
+    /// What the describing model was shown: `frames`, `details`, `event-clips` or `whole-video`.
     pub mode: Option<String>,
 }
 
@@ -93,6 +93,18 @@ pub struct StoredEvent {
     pub camera_name: Option<String>,
     pub left_behind: Vec<String>,
     pub removed: Vec<String>,
+    /// The people, vehicles and animals of the event with their details; empty for videos
+    /// processed without the details mode.
+    #[serde(default)]
+    pub entities: Vec<Entity>,
+}
+
+impl StoredEvent {
+    /// One line of text for each entity of the event, as stored in the actors of its seconds.
+    #[must_use]
+    pub fn entity_labels(&self) -> Vec<String> {
+        self.entities.iter().map(Entity::label).collect()
+    }
 }
 
 /// One timeline row with the gate's verdict.
@@ -447,6 +459,7 @@ mod tests {
             camera_name: None,
             left_behind: vec!["mattress".to_owned()],
             removed: Vec::new(),
+            entities: Vec::new(),
         }
     }
 

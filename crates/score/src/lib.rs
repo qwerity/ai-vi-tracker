@@ -41,6 +41,9 @@ pub enum Mode {
     /// One mention anywhere in the window is a full hit, for one-off events whose exact
     /// second is a judgement call.
     Any,
+    /// A full hit only if no second in the window mentions it: for details that cannot be
+    /// seen in the video, such as an unreadable number plate, and so must not be reported.
+    None,
 }
 
 fn default_fields() -> Vec<String> {
@@ -177,6 +180,7 @@ fn fact_recall(fact: &Fact, records: &[SecondRecord]) -> Result<f64, ScoreError>
     let hits = by_second.values().filter(|hit| **hit).count();
     Ok(match fact.mode {
         Mode::Any => f64::from(u8::from(hits > 0)),
+        Mode::None => f64::from(u8::from(hits == 0)),
         Mode::Every => {
             let expected = f64::from(fact.end.saturating_sub(fact.start) + 1);
             #[expect(clippy::cast_precision_loss)]
@@ -296,12 +300,14 @@ mod tests {
             fact("truck|lorry", 0, 3, Mode::Every),
             fact("leav", 0, 3, Mode::Any),
             fact("dog", 0, 3, Mode::Any),
+            fact("dog", 0, 3, Mode::None),
+            fact("truck", 0, 3, Mode::None),
         ];
         let result = score(&predicted, &predicted, &facts).expect("scores");
         let recalls: Vec<f64> = result.fact_recall.iter().map(|(_, recall)| *recall).collect();
-        assert_eq!(recalls, vec![0.5, 1.0, 0.0]);
+        assert_eq!(recalls, vec![0.5, 1.0, 0.0, 1.0, 0.0]);
         assert!((result.facts_found() - 0.5).abs() < 1e-9);
-        assert_eq!(result.weak_facts().len(), 2);
+        assert_eq!(result.weak_facts().len(), 3);
     }
 
     #[test]
@@ -349,6 +355,21 @@ mod tests {
             assert_eq!(result.missing, 0);
             assert!(result.field_accuracy.iter().all(|(_, accuracy)| (*accuracy - 1.0).abs() < 1e-9));
             assert!(result.weak_facts().is_empty(), "fixture {number}: {:?}", result.weak_facts());
+        }
+    }
+
+    #[test]
+    fn the_fixture_detail_facts_load_and_every_pattern_is_valid() {
+        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+        for number in [1, 2] {
+            let truth = load_timeline(&fixtures.join(format!("{number}_ground_truth.jsonl"))).expect("truth");
+            let details = load_facts(&fixtures.join(format!("{number}_details.json"))).expect("details");
+            assert!(
+                details.iter().any(|fact| fact.mode == Mode::None),
+                "fixture {number} checks for inventions"
+            );
+            let result = score(&truth, &truth, &details).expect("every pattern compiles");
+            assert_eq!(result.fact_recall.len(), details.len());
         }
     }
 }

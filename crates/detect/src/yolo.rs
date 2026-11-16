@@ -80,12 +80,7 @@ impl YoloDetector {
 
     /// Fills the reusable input buffer with the letterboxed frame in CHW order.
     fn preprocess(&mut self, path: &Path) -> Result<Letterbox, DetectError> {
-        let image = image::open(path)
-            .map_err(|error| DetectError::Image {
-                path: path.display().to_string(),
-                message: error.to_string(),
-            })?
-            .into_rgb8();
+        let image = crate::open_rgb(path)?;
         let (input_w, input_h) = self.options.input;
         let fit = Letterbox::fit(image.dimensions(), self.options.input);
         // Rounding to whole pixels is intended; sizes are far below u32::MAX.

@@ -181,6 +181,7 @@ mod tests {
             camera_name: None,
             left_behind: vec!["a bag".to_owned()],
             removed: Vec::new(),
+            entities: Vec::new(),
         };
         let text = build_context(&video(), &[event], &rows);
         assert!(text.contains("[0.0-2.0s] clock 01/01/2026 10:00:00 THU | No activity."));

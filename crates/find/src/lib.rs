@@ -167,6 +167,7 @@ mod tests {
             camera_name: None,
             left_behind: Vec::new(),
             removed: Vec::new(),
+            entities: Vec::new(),
         }
     }
 
