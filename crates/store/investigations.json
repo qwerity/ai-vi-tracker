@@ -1686,5 +1686,55 @@
       "RT-DETRv4 was not tested: no ready COCO weights were found. The DEIMv2 weights are a conversion uploaded by an individual, not by the authors.",
       "The detectors were run in Python as a one-off; only the replay option (--detections) and the plan command are part of the program."
     ]
+  },
+  {
+    "slug": "second-vehicle-view",
+    "title": "A second close-up of each vehicle",
+    "question": "Vehicle makes are the weakest detail: of four cars with a clear badge, two are named. Would a second close-up of each passing vehicle, taken from the other half of its pass so that both its front and its rear are shown, help?",
+    "tested": "The details mode with YOLO26s and Claude Haiku 5.5, with one extra close-up for every vehicle that moves through the scene, three runs on both videos with the bench command, against the details-mode result of the same day.",
+    "decision": "Not used. The option was removed again.",
+    "why": "It found no more facts: 89.1% of detail facts on the street video against 89.6%, and 78.6% against 81.0% on the fly-tipping video, both within the spread between runs. Makes did not improve: the Audi and the Hyundai were still named in no run, and the Nissan, named in every run before, was missed in two of three. The extra views are often a small, blurred, distant vehicle.",
+    "tables": [
+      {
+        "caption": "Details mode, three runs each",
+        "columns": [
+          "Variant",
+          "Street: detail facts",
+          "Range",
+          "Street: close-ups",
+          "Street: cost",
+          "Fly-tipping: detail facts",
+          "Range",
+          "Fly-tipping: cost"
+        ],
+        "rows": [
+          [
+            "One close-up each (in use)",
+            "89.6%",
+            "89.5 to 89.9%",
+            "173",
+            "$0.1653",
+            "81.0%",
+            "78.6 to 83.3%",
+            "$0.0265"
+          ],
+          [
+            "Second view of passing vehicles",
+            "89.1%",
+            "87.0 to 90.3%",
+            "240",
+            "$0.1685",
+            "78.6%",
+            "76.2 to 81.0%",
+            "$0.0259"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "The close-up the model already gets of the white Audi shows the four rings on its grille clearly, and the make is still not named. For that car the picture is not what is missing: either the model does not recognise the badge or the instruction to name a make only when it is unmistakable makes it too cautious. Which of the two has not been tested.",
+      "With the second view, no run reported the refuse lorry's fleet number as a number plate; with one view all three did. One comparison is not enough to say the second view is the cause.",
+      "Only four cars in the test videos have a clear badge, so any result about makes is an indication, not a measurement."
+    ]
   }
 ]

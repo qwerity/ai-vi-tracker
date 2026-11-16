@@ -43,10 +43,10 @@ ranges (the model is chosen on the Workflow & usage page); **Find** uses a decis
 ## Where the results are
 
 - **Investigations page** (`/#investigations`): what was tested and why each option was
-  chosen. Sixteen entries: describer model, frame size, whole video against frames, taggers,
+  chosen. Seventeen entries: describer model, frame size, whole video against frames, taggers,
   local detector, naming objects locally, SAM 3.1, the activity gate, per-second against
   per-event calls, frames against video clips, cut detection, accuracy of the finished pipeline, the model that answers questions,
-  decision models for questions, details of people and vehicles, and DETR detectors against YOLO. The text is `crates/store/investigations.json`; it is
+  decision models for questions, details of people and vehicles, DETR detectors against YOLO, and a second close-up of each vehicle. The text is `crates/store/investigations.json`; it is
   copied into the database each time it is opened. To add or correct one, edit the file and
   rebuild.
 - **Workflow & usage page** (`/#usage`): the steps with the models and settings in use, and
