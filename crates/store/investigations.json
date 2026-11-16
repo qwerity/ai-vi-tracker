@@ -1453,5 +1453,238 @@
       "Most of the extra cost with close-ups is longer answers (about 26% more output on the street video), not the close-up pictures (about 5% more input).",
       "Viewing the frames showed mistakes in the street video's older ground truth. Five were checked against the frames and corrected (a walker's top, two dogs described as one, two dog walkers' clothing, a coupe described as a sedan) and a passing e-scooter was added. The older fact list was not changed, so two of its fact names still say 'in red' and 'in pink'."
     ]
+  },
+  {
+    "slug": "detr-detectors",
+    "title": "DETR detectors instead of YOLO",
+    "question": "The detector now also chooses the close-ups the model is shown. Would a transformer detector (RT-DETR, D-FINE, RF-DETR, DEIMv2) find more people and vehicles than YOLO26s, and so more facts?",
+    "tested": "Thirteen detectors, run locally on every sampled frame of both videos and replayed through the same activity gate and close-up rules with --detections, each at five confidence thresholds. First a free check with the plan command: seconds described, active seconds missed, and how many of the ground-truth people and vehicles get a close-up of the right kind inside their time window. Then the three best were benched in the details mode with Claude Haiku 5.5, three runs each on both videos.",
+    "decision": "YOLO26s stays. No detector found more facts.",
+    "why": "There is almost nothing left for a detector to add: YOLO26s already gives a close-up to every person and all but one vehicle on the street video, and misses no active second. RF-DETR small, RF-DETR medium and D-FINE xlarge add the two missing close-ups (a truck driver mostly hidden by a door, and one passing car), but in the bench they found the same share of detail facts as YOLO26s within the spread between runs, while describing 4 to 12% more seconds and costing 2 to 11% more on the street video.",
+    "tables": [
+      {
+        "caption": "Bench in the details mode, three runs each (YOLO26s from the details-mode comparison earlier the same day)",
+        "columns": [
+          "Detector",
+          "Threshold",
+          "Street: detail facts",
+          "Range",
+          "Street: seconds described",
+          "Street: cost",
+          "Fly-tipping: detail facts",
+          "Range",
+          "Fly-tipping: cost"
+        ],
+        "rows": [
+          [
+            "YOLO26s (in use)",
+            "0.10",
+            "89.6%",
+            "89.5 to 89.9%",
+            "372",
+            "$0.1653",
+            "81.0%",
+            "78.6 to 83.3%",
+            "$0.0265"
+          ],
+          [
+            "RF-DETR small",
+            "0.3",
+            "89.2%",
+            "88.2 to 90.8%",
+            "388",
+            "$0.1687",
+            "78.6%",
+            "76.2 to 81.0%",
+            "$0.0268"
+          ],
+          [
+            "RF-DETR medium",
+            "0.2",
+            "88.1%",
+            "86.6 to 89.1%",
+            "392",
+            "$0.1694",
+            "79.4%",
+            "73.8 to 85.7%",
+            "$0.0262"
+          ],
+          [
+            "D-FINE xlarge (Objects365 to COCO)",
+            "0.3",
+            "88.5%",
+            "87.8 to 89.5%",
+            "416",
+            "$0.1841",
+            "78.6%",
+            "73.8 to 81.0%",
+            "$0.0283"
+          ]
+        ]
+      },
+      {
+        "caption": "Free check: each detector at its best threshold (people, vehicles and parked vehicles with a close-up)",
+        "columns": [
+          "Detector",
+          "Threshold",
+          "Street: seconds described (of 468)",
+          "Street: people",
+          "Street: vehicles",
+          "Street: parked",
+          "Fly-tipping: people",
+          "Local ms per frame"
+        ],
+        "rows": [
+          [
+            "YOLO26s (in use)",
+            "0.10",
+            "372",
+            "19 of 19",
+            "16 of 17",
+            "5 of 5",
+            "3 of 4",
+            "not measured here"
+          ],
+          [
+            "RF-DETR small",
+            "0.3",
+            "388",
+            "19 of 19",
+            "17 of 17",
+            "5 of 5",
+            "4 of 4",
+            "48"
+          ],
+          [
+            "RF-DETR medium",
+            "0.2",
+            "392",
+            "19 of 19",
+            "17 of 17",
+            "5 of 5",
+            "4 of 4",
+            "50"
+          ],
+          [
+            "D-FINE xlarge (Objects365 to COCO)",
+            "0.3",
+            "416",
+            "19 of 19",
+            "17 of 17",
+            "5 of 5",
+            "4 of 4",
+            "132"
+          ],
+          [
+            "D-FINE xlarge (COCO)",
+            "0.3",
+            "439",
+            "19 of 19",
+            "17 of 17",
+            "5 of 5",
+            "4 of 4",
+            "152"
+          ],
+          [
+            "RF-DETR large",
+            "0.4",
+            "373",
+            "19 of 19",
+            "17 of 17",
+            "5 of 5",
+            "3 of 4",
+            "60"
+          ],
+          [
+            "RT-DETRv2 r101",
+            "0.5",
+            "380",
+            "19 of 19",
+            "17 of 17",
+            "5 of 5",
+            "3 of 4",
+            "126"
+          ],
+          [
+            "D-FINE large (Objects365 to COCO)",
+            "0.5",
+            "400",
+            "19 of 19",
+            "17 of 17",
+            "5 of 5",
+            "3 of 4",
+            "132"
+          ],
+          [
+            "RT-DETR r101 (Objects365)",
+            "0.4",
+            "401",
+            "19 of 19",
+            "17 of 17",
+            "5 of 5",
+            "3 of 4",
+            "123"
+          ],
+          [
+            "RT-DETRv2 r50",
+            "0.4",
+            "464",
+            "19 of 19",
+            "17 of 17",
+            "5 of 5",
+            "3 of 4",
+            "151"
+          ],
+          [
+            "RT-DETR-x (Ultralytics, 1280 px)",
+            "0.4",
+            "395",
+            "19 of 19",
+            "16 of 17",
+            "5 of 5",
+            "3 of 4",
+            "208"
+          ],
+          [
+            "RT-DETR-l (Ultralytics, 1280 px)",
+            "0.2",
+            "403",
+            "19 of 19",
+            "16 of 17",
+            "5 of 5",
+            "3 of 4",
+            "123"
+          ],
+          [
+            "DEIMv2 xlarge",
+            "0.5",
+            "420",
+            "19 of 19",
+            "16 of 17",
+            "5 of 5",
+            "3 of 4",
+            "173"
+          ],
+          [
+            "DEIMv2 large",
+            "0.4",
+            "428",
+            "14 of 19",
+            "15 of 17",
+            "5 of 5",
+            "3 of 4",
+            "153"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "At YOLO's thresholds the transformer detectors mark almost every second as active (up to 468 of 468 on the street video): their scores are on a different scale, so each needs its own threshold.",
+      "No detector missed an active second on the street video at the threshold shown.",
+      "The free check only tests that a close-up of the right kind falls inside the time window, not that it shows the right person or vehicle.",
+      "The Hugging Face models ran at their default 640-pixel input. RF-DETR small and D-FINE xlarge (Objects365 to COCO) were also checked at 1280 pixels and both got worse: RF-DETR small lost most people (10 of 19 with a close-up at threshold 0.3, and it missed active seconds), and D-FINE xlarge dropped to 13 of 17 vehicles. Neither was benched at that size. Speeds are from Python on this Mac and are not comparable with the Rust figure for YOLO26s.",
+      "RT-DETRv4 was not tested: no ready COCO weights were found. The DEIMv2 weights are a conversion uploaded by an individual, not by the authors.",
+      "The detectors were run in Python as a one-off; only the replay option (--detections) and the plan command are part of the program."
+    ]
   }
 ]
