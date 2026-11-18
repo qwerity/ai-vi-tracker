@@ -82,13 +82,27 @@ To test a classifier the same way, pass `--hints FILE`: a JSON object from close
 `"the make is probably Audi"`. The describing model is shown the suggestion with that close-up
 and told it can be wrong.
 
+## Vehicle make classifier (optional)
+
+`--make-classifier models/siglip2-so400m-vision.onnx` adds a local step after the detector: the
+image half of SigLIP 2 scores each vehicle close-up against a list of makes, and a confident
+answer on a whole view (0.85 or more) is passed to the describing model as a suggestion it may
+overrule. It costs no model calls and about 0.2 s per vehicle close-up. The model (1.7 GB, not
+in git) and its labels file `models/siglip2-makes.json` are written by:
+
+```
+uvx --with torch --with transformers --with pillow --with sentencepiece --with protobuf --with onnx --with onnxruntime python tools/export_make_classifier.py
+```
+
+The list of makes is in that script; exporting again after changing it rewrites both files.
+
 ## Layout
 
 | Crate | Role |
 |---|---|
 | `crates/core` (`vit-core`) | Shared types: frames, shots, per-second records |
 | `crates/video` (`vit-video`) | ffmpeg probing, cut detection, exact-frame sampling |
-| `crates/detect` (`vit-detect`) | YOLO through ONNX Runtime (CoreML on Apple hardware) |
+| `crates/detect` (`vit-detect`) | YOLO through ONNX Runtime (CoreML on Apple hardware), close-ups, the make classifier |
 | `crates/events` (`vit-events`) | Activity gate and grouping of seconds into events |
 | `crates/llm` (`vit-llm`) | Model client, event description, expansion to per-second rows |
 | `crates/store` (`vit-store`) | SQLite knowledge base with full-text search |

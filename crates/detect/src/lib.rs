@@ -2,6 +2,7 @@
 
 mod closeup;
 mod decode;
+mod makes;
 mod recorded;
 mod yolo;
 
@@ -9,6 +10,7 @@ use vit_core::Frame;
 
 pub use closeup::save_close_up;
 pub use decode::{COCO_CLASSES, Letterbox, decode_predictions};
+pub use makes::{MakeClassifier, MakeOptions};
 pub use recorded::RecordedDetector;
 pub use yolo::{YoloDetector, YoloOptions};
 

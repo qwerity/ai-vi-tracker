@@ -12,7 +12,8 @@ use vit_ask::{answer_question, gather_context};
 use vit_find::{DecisionClient, find_moments};
 use vit_llm::{ChatClient, ChatOptions};
 use vit_pipeline::{
-    DescribeMode, PipelineConfig, new_video_id, plan_video, process_video, store_processed, video_dir,
+    DescribeMode, MakeModel, MakeOptions, PipelineConfig, new_video_id, plan_video, process_video,
+    store_processed, video_dir,
 };
 use vit_score::{Score, load_facts, load_timeline, score};
 use vit_server::AppState;
@@ -55,6 +56,13 @@ struct Common {
     /// that close-up. For testing classifiers.
     #[arg(long, global = true)]
     hints: Option<PathBuf>,
+    /// Local model that suggests a make for the vehicles in close-ups (ONNX, see README);
+    /// without it no make is suggested.
+    #[arg(long, global = true)]
+    make_classifier: Option<PathBuf>,
+    /// Labels file of the make classifier, written by the export script.
+    #[arg(long, global = true, default_value = "models/siglip2-makes.json")]
+    make_labels: PathBuf,
     /// Model that describes events from video clips (the two clip modes); it must accept video.
     #[arg(long, global = true, default_value = "meta/muse-ember")]
     video_model: String,
@@ -258,6 +266,20 @@ fn pipeline_config(common: &Common) -> anyhow::Result<Arc<PipelineConfig>> {
             std::fs::read_to_string(path).with_context(|| format!("reading hints {}", path.display()))?;
         config.hints =
             serde_json::from_str(&text).with_context(|| format!("parsing hints {}", path.display()))?;
+    }
+    if let Some(model) = &common.make_classifier {
+        if !model.is_file() || !common.make_labels.is_file() {
+            bail!(
+                "make classifier {} or its labels {} not found; export them first (see README)",
+                model.display(),
+                common.make_labels.display()
+            );
+        }
+        config.makes = Some(MakeModel {
+            model: model.clone(),
+            labels: common.make_labels.clone(),
+            options: MakeOptions::default(),
+        });
     }
     Ok(Arc::new(config))
 }
@@ -532,7 +554,9 @@ async fn plan(common: &Common, video: &Path, out: &Path) -> anyhow::Result<()> {
             let close_ups: Vec<_> = close_ups
                 .iter()
                 .map(|shown| {
-                    serde_json::json!({"label": shown.label, "second": shown.second, "path": shown.path})
+                    serde_json::json!({
+                        "label": shown.label, "second": shown.second, "path": shown.path, "hint": shown.hint,
+                    })
                 })
                 .collect();
             serde_json::json!({"seconds": seconds, "close_ups": close_ups})

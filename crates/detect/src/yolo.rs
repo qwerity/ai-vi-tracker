@@ -13,8 +13,8 @@ use crate::{DetectError, Detection, FrameDetector};
 const PAD_VALUE: f32 = 114.0 / 255.0;
 
 /// ONNX Runtime allows one environment per process, so it is created once and shared by every
-/// detector that is loaded afterwards (one per processed video).
-fn environment() -> Result<&'static Environment, String> {
+/// model that is loaded afterwards (the detector and the make classifier, per processed video).
+pub(crate) fn environment() -> Result<&'static Environment, String> {
     static ENVIRONMENT: OnceLock<Result<Environment, String>> = OnceLock::new();
     ENVIRONMENT
         .get_or_init(|| {

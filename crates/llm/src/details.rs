@@ -51,7 +51,8 @@ pub const HINT_PROMPT: &str = " A close-up's label may end with a suggestion fro
 classifier: a likely vehicle make, or whether a person looks like a man or a woman. The classifier is \
 usually right but can be wrong. Give a suggested make when the vehicle's badge or shape agrees with it \
 or does not contradict it, and use a suggested man or woman unless what you see contradicts it; ignore \
-a suggestion that does not fit what you see.";
+a suggestion that does not fit what you see. Never mention the classifier or a suggestion anywhere in \
+your reply: a make you do not accept is null.";
 
 /// An enlarged cut-out of one detected person or vehicle, saved as a JPEG.
 #[derive(Debug, Clone, PartialEq, Eq)]

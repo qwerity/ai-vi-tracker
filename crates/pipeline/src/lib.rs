@@ -9,7 +9,8 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 use vit_core::{SecondUnit, Shot};
-use vit_detect::{DetectError, RecordedDetector, YoloDetector, YoloOptions, save_close_up};
+pub use vit_detect::MakeOptions;
+use vit_detect::{DetectError, MakeClassifier, RecordedDetector, YoloDetector, YoloOptions, save_close_up};
 use vit_events::{Event, EventOptions, UnitActivity, build_events, gate_units, select_close_ups};
 use vit_llm::{
     ChatClient, CloseUpImage, DescribedEvent, LlmError, Usage, describe_event, describe_event_clip,
@@ -32,6 +33,19 @@ pub enum PipelineError {
     #[error("background task failed: {0}")]
     Task(#[from] tokio::task::JoinError),
 }
+
+/// The local model that suggests a make for the vehicles in close-ups.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MakeModel {
+    /// ONNX image model.
+    pub model: PathBuf,
+    /// Labels file written next to it by the export script.
+    pub labels: PathBuf,
+    pub options: MakeOptions,
+}
+
+/// Detector labels of the close-ups a make is suggested for.
+const MAKE_LABELS: [&str; 3] = ["car", "truck", "bus"];
 
 /// What the describing model is shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -96,6 +110,9 @@ pub struct PipelineConfig {
     /// Suggestions from a classifier, by close-up file name (e.g. `e_0003_1.jpg`), passed to
     /// the describing model with that close-up: for testing classifiers before porting them.
     pub hints: HashMap<String, String>,
+    /// Suggests a make for the vehicles in close-ups, passed to the describing model like a
+    /// hint; `None` runs without it.
+    pub makes: Option<MakeModel>,
 }
 
 impl PipelineConfig {
@@ -113,6 +130,7 @@ impl PipelineConfig {
             close_ups: 6,
             detections: None,
             hints: HashMap::new(),
+            makes: None,
         }
     }
 }
@@ -224,6 +242,12 @@ fn cut_close_ups(
         return Ok(vec![Vec::new(); events.len()]);
     }
     std::fs::create_dir_all(folder).map_err(|source| VideoError::Io { path: folder.to_owned(), source })?;
+    let mut classifier = match &config.makes {
+        Some(makes) if !events.is_empty() => {
+            Some(MakeClassifier::load(&makes.model, &makes.labels, makes.options)?)
+        }
+        _ => None,
+    };
     let by_unit: HashMap<usize, &UnitActivity> =
         verdicts.iter().map(|verdict| (verdict.unit, verdict)).collect();
     events
@@ -241,11 +265,19 @@ fn cut_close_ups(
                     let name = format!("e_{:04}_{number}.jpg", event.index);
                     let path = folder.join(&name);
                     save_close_up(&close_up.frame.path, &close_up.bbox, &path)?;
+                    let mut hint = config.hints.get(&name).cloned();
+                    if let (None, Some(classifier), true) =
+                        (&hint, classifier.as_mut(), MAKE_LABELS.contains(&close_up.label))
+                    {
+                        hint = classifier
+                            .classify(&path)?
+                            .map(|(make, _)| format!("the make is probably {make}"));
+                    }
                     Ok(CloseUpImage {
                         path,
                         label: close_up.label.to_owned(),
                         second: close_up.frame.second(),
-                        hint: config.hints.get(&name).cloned(),
+                        hint,
                     })
                 })
                 .collect()
