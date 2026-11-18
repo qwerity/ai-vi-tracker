@@ -1833,9 +1833,9 @@
     "slug": "specialised-classifiers",
     "title": "Specialised models after the detector",
     "question": "Can models trained for one job (man or woman, age, clothing, car make and model) read the detector's close-ups for free and tell the describing model what they found?",
-    "tested": "Seven models from Hugging Face were run on the 195 close-ups of both videos and their answers compared with the known people and vehicles by viewing the close-ups. The one that worked, the general zero-shot model SigLIP 2 (so400m, 384 px), was then tested in the pipeline: its confident answers (a make scored 0.85 or more on a whole view of the vehicle, man or woman scored 0.90 or more) were given to Claude Haiku 5.5 as a suggestion with the close-up, 62 suggestions on the street video and 8 on the fly-tipping video, three runs each with the bench command on the closeup-hints branch (--hints).",
-    "decision": "Not in the pipeline yet. The ready-trained classifiers are not used. Suggestions from the zero-shot model look worth building in for vehicle makes, but that needs the model ported to run inside the program and a ground truth for the makes of unbadged cars first.",
-    "why": "The classifiers trained on car photographs answered almost at random on CCTV close-ups, and the pedestrian gender model was wrong on clear cases. The zero-shot model named the Nissan, Kia and Audi correctly, and with its suggestions Haiku named the Audi in all three runs, which it never did before, for 1% more cost. The overall score did not move beyond the spread between runs: 90.8% against 89.6% on the street video and 79.4% against 81.0% on the fly-tipping video. In one exported run Haiku reported a make for 11 vehicles instead of 2; three are confirmed by the ground truth and the rest look right but are unconfirmed.",
+    "tested": "Seven models from Hugging Face were run on the 195 close-ups of both videos and their answers compared with the known people and vehicles by viewing the close-ups. The one that worked, the general zero-shot model SigLIP 2 (so400m, 384 px), was then tested in the pipeline: its confident answers (a make scored 0.85 or more on a whole view of the vehicle, man or woman scored 0.90 or more) were given to Claude Haiku 5.5 as a suggestion with the close-up, 62 suggestions on the street video and 8 on the fly-tipping video, three runs each with the bench command on the closeup-hints branch (--hints). Then the image half of that model was exported to ONNX and built into the program as an optional step (--make-classifier) that suggests makes only, and benched against the unchanged pipeline, three runs each, on a fact list extended with the makes of seven more vehicles identified by viewing the close-ups (246 facts for the street video).",
+    "decision": "The ready-trained classifiers are not used. The zero-shot make classifier is built in as an option, off by default: --make-classifier with the exported model (1.7 GB). Man or woman is not suggested.",
+    "why": "The classifiers trained on car photographs answered almost at random on CCTV close-ups, and the pedestrian gender model was wrong on clear cases. The zero-shot model named every vehicle with a known make correctly when it was confident. Built in, it raised the makes Haiku names from about 4 to 10 of the 11 known ones, and the detail facts on the street video from 88.2% to 90.7%, for 2% more cost and about 22 seconds more processing on a 467-second video. On the night-time fly-tipping video it suggests nothing and the result is unchanged within the spread (81.0% against 78.6% from identical input).",
     "tables": [
       {
         "caption": "Models run on the close-ups (no cost)",
@@ -1943,6 +1943,44 @@
             "0"
           ]
         ]
+      },
+      {
+        "caption": "Built-in make classifier, extended fact list, three runs each",
+        "columns": [
+          "Variant",
+          "Street: detail facts",
+          "Range",
+          "Known makes named (of 11, per run)",
+          "Street: detecting step",
+          "Street: cost",
+          "Fly-tipping: detail facts",
+          "Range",
+          "Fly-tipping: cost"
+        ],
+        "rows": [
+          [
+            "Without (default)",
+            "88.2%",
+            "87.0 to 89.4%",
+            "4, 4, 3",
+            "222 s",
+            "$0.1655",
+            "78.6%",
+            "73.8 to 83.3%",
+            "$0.0264"
+          ],
+          [
+            "With make classifier",
+            "90.7%",
+            "89.0 to 91.9%",
+            "10, 9, 10",
+            "244 s",
+            "$0.1686",
+            "81.0%",
+            "78.6 to 83.3%",
+            "$0.0260"
+          ]
+        ]
       }
     ],
     "notes": [
@@ -1951,7 +1989,11 @@
       "Haiku did not follow every suggestion: it left out Volkswagen for a blurred sedan and Ram for the Montréal pickup. Twice it wrote the remark 'classifier suggestion, not confirmed' into the make itself, which would have to be cleaned out.",
       "The black Hyundai gets no close-up, because its event has more than six subjects, so no suggestion reaches the model for it.",
       "On the night-time fly-tipping video the zero-shot model gave no make above 0.85, which is right: none can be read there.",
-      "SigLIP 2 so400m has about 1.1 billion parameters and was run in Python; inside the program it would have to run through ONNX Runtime like the detector. Its time per close-up was not measured."
+      "SigLIP 2 so400m has about 1.1 billion parameters and was run in Python; inside the program it would have to run through ONNX Runtime like the detector. Its time per close-up was not measured.",
+      "The Rust version of the classifier gives the same 29 suggestions on the street video as the Python version. Two earlier tables in this entry use the fact list before the seven makes were added (238 facts), so their percentages are not comparable with the last table.",
+      "One wrong-make check fails in two of three runs with the classifier: a small blurred sedan at 323 to 328 s, whose make cannot be told by eye, is suggested as a Volkswagen at 0.90 and the word reaches the description. Whole-view and score limits do not catch a view that is whole but blurred; a limit on how much a close-up was enlarged was not tested.",
+      "Both benches ran at the same time, so the times of the detecting step are both higher than usual; the difference between them is what the classifier adds.",
+      "The seven added makes were identified by one viewer from body shape, lights and badges; they are in tests/fixtures/2_details.json."
     ]
   }
 ]
