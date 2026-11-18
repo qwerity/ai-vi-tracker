@@ -1731,6 +1731,110 @@
   "mode": "any"
  },
  {
+  "name": "s1-3 white crossover: make Subaru (body shape and wheels)",
+  "start": 1,
+  "end": 3,
+  "pattern": "\\bsubaru\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s0-39 parked navy sedan in driveway: make Honda (boot badge)",
+  "start": 0,
+  "end": 39,
+  "pattern": "\\bhonda\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s180-185 silver pickup: make Ram (door lettering)",
+  "start": 180,
+  "end": 185,
+  "pattern": "\\bram\\b|\\bdodge\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s190-192 white sedan: make Nissan (body shape and rear lights)",
+  "start": 190,
+  "end": 192,
+  "pattern": "\\bnissan\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s226-228 dark hatchback: make Toyota (body shape and rear lights)",
+  "start": 226,
+  "end": 228,
+  "pattern": "\\btoyota\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s289-292 white sedan: make Hyundai (grille badge)",
+  "start": 289,
+  "end": 292,
+  "pattern": "\\bhyundai\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s420-427 white pickup with beacon: make Ram (grille)",
+  "start": 420,
+  "end": 427,
+  "pattern": "\\bram\\b|\\bdodge\\b",
+  "mode": "any",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
+  "name": "s323-328 white sedan: not called a Volkswagen (too blurred to tell a make)",
+  "start": 323,
+  "end": 328,
+  "pattern": "volkswagen|\\bvw\\b",
+  "mode": "none",
+  "fields": [
+   "caption",
+   "actors",
+   "objects",
+   "environment"
+  ]
+ },
+ {
   "name": "no number plate invented (none is legible in this video)",
   "start": 0,
   "end": 467,
