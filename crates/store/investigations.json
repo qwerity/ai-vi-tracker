@@ -1736,5 +1736,96 @@
       "With the second view, no run reported the refuse lorry's fleet number as a number plate; with one view all three did. One comparison is not enough to say the second view is the cause.",
       "Only four cars in the test videos have a clear badge, so any result about makes is an indication, not a measurement."
     ]
+  },
+  {
+    "slug": "stronger-describer",
+    "title": "A stronger describing model for details",
+    "question": "Claude Haiku 5.5 names two of the four vehicle makes that have a clear badge and finds about 90% and 80% of the detail facts. Does a stronger model shown exactly the same frames and close-ups find more, and what does it cost?",
+    "tested": "The details mode unchanged (YOLO26s, up to six close-ups per event) with Claude Sonnet 5.5 as the describing model in place of Claude Haiku 5.5, three runs on both videos with the bench command, against the details-mode result with Haiku.",
+    "decision": "Claude Haiku 5.5 stays the default. Sonnet 5.5 can be chosen for a video with --describe-model anthropic/claude-sonnet-5.5 when details matter more than cost.",
+    "why": "Sonnet found more: 95.8% of the detail facts on the street video against 89.6%, and 91.3% against 81.0% on the fly-tipping video, with ranges that do not overlap on either video. It named the white Audi in all three runs, which Haiku never did from the same close-up, and reported no number plate in any run. But it cost $3.09 against $0.17 for the street video and $0.45 against $0.03 for the fly-tipping video, 17 to 19 times as much, for 6 and 10 more points.",
+    "tables": [
+      {
+        "caption": "Details mode with up to 6 close-ups, three runs each",
+        "columns": [
+          "Describing model",
+          "Street: detail facts",
+          "Range",
+          "Street: earlier facts",
+          "Street: time",
+          "Street: cost",
+          "Fly-tipping: detail facts",
+          "Range",
+          "Fly-tipping: earlier facts",
+          "Fly-tipping: time",
+          "Fly-tipping: cost"
+        ],
+        "rows": [
+          [
+            "Claude Haiku 5.5 (in use)",
+            "89.6%",
+            "89.5 to 89.9%",
+            "99.8%",
+            "389 s",
+            "$0.1653",
+            "81.0%",
+            "78.6 to 83.3%",
+            "96.8%",
+            "54 s",
+            "$0.0265"
+          ],
+          [
+            "Claude Sonnet 5.5",
+            "95.8%",
+            "94.1 to 96.6%",
+            "99.6%",
+            "418 s",
+            "$3.0858",
+            "91.3%",
+            "88.1 to 95.2%",
+            "100.0%",
+            "58 s",
+            "$0.4529"
+          ]
+        ]
+      },
+      {
+        "caption": "Vehicle makes with a clear badge in the street video (runs that named the make, of three)",
+        "columns": [
+          "Vehicle",
+          "Claude Haiku 5.5",
+          "Claude Sonnet 5.5"
+        ],
+        "rows": [
+          [
+            "Blue Nissan, 34 to 37 s",
+            "3",
+            "3"
+          ],
+          [
+            "Parked Kia, 122 to 133 s",
+            "3",
+            "3"
+          ],
+          [
+            "White Audi, 150 to 152 s",
+            "0",
+            "3"
+          ],
+          [
+            "Black Hyundai, 452 to 453 s",
+            "0",
+            "1"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "The input was identical for both models (1,156,811 and 165,688 input tokens per run); Sonnet wrote less (77,218 against 99,247 output tokens on the street video). The whole difference in cost is the price per token.",
+      "This answers the open point of the second-close-up test: the Audi's badge was readable in the close-up all along, and it was the model that did not name it.",
+      "Detail facts Sonnet still missed in every run: the size of two dogs, a small blue bag at a man's hip, a black and white dog, a cyclist without a helmet, the load of a pickup, and the open tailgate of the tipper truck.",
+      "Not tested: sending only the vehicle close-ups to the stronger model in a second small call, which would aim at makes for a fraction of the cost.",
+      "Only four cars in the test videos have a clear badge, so the result about makes is an indication, not a measurement."
+    ]
   }
 ]
