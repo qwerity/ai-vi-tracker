@@ -1451,7 +1451,8 @@
       "The detail facts were written in a Claude Code session by viewing frames, by the same model family that is scored, and no person has checked them. Four makes the viewer was only fairly sure of were left out.",
       "Still missed in every run with close-ups: small things such as a dog's lead, a hip bag and headlights, and on the fly-tipping video the shorts of the person with the mattress.",
       "Most of the extra cost with close-ups is longer answers (about 26% more output on the street video), not the close-up pictures (about 5% more input).",
-      "Viewing the frames showed mistakes in the street video's older ground truth. Five were checked against the frames and corrected (a walker's top, two dogs described as one, two dog walkers' clothing, a coupe described as a sedan) and a passing e-scooter was added. The older fact list was not changed, so two of its fact names still say 'in red' and 'in pink'."
+      "Viewing the frames showed mistakes in the street video's older ground truth. Five were checked against the frames and corrected (a walker's top, two dogs described as one, two dog walkers' clothing, a coupe described as a sedan) and a passing e-scooter was added. The older fact list was not changed, so two of its fact names still say 'in red' and 'in pink'.",
+      "A limit of 10 close-ups per event instead of 6 was benched later (three runs): 90.6% of detail facts on the street video (89.5 to 92.0%) for $0.1675, within the spread of the 89.6% with six, and the black Hyundai, which gets a close-up only with the higher limit, was still named in no run. No event of the fly-tipping video has more than six subjects. The limit stays at six."
     ]
   },
   {
@@ -1826,6 +1827,131 @@
       "Detail facts Sonnet still missed in every run: the size of two dogs, a small blue bag at a man's hip, a black and white dog, a cyclist without a helmet, the load of a pickup, and the open tailgate of the tipper truck.",
       "Not tested: sending only the vehicle close-ups to the stronger model in a second small call, which would aim at makes for a fraction of the cost.",
       "Only four cars in the test videos have a clear badge, so the result about makes is an indication, not a measurement."
+    ]
+  },
+  {
+    "slug": "specialised-classifiers",
+    "title": "Specialised models after the detector",
+    "question": "Can models trained for one job (man or woman, age, clothing, car make and model) read the detector's close-ups for free and tell the describing model what they found?",
+    "tested": "Seven models from Hugging Face were run on the 195 close-ups of both videos and their answers compared with the known people and vehicles by viewing the close-ups. The one that worked, the general zero-shot model SigLIP 2 (so400m, 384 px), was then tested in the pipeline: its confident answers (a make scored 0.85 or more on a whole view of the vehicle, man or woman scored 0.90 or more) were given to Claude Haiku 5.5 as a suggestion with the close-up, 62 suggestions on the street video and 8 on the fly-tipping video, three runs each with the bench command on the closeup-hints branch (--hints).",
+    "decision": "Not in the pipeline yet. The ready-trained classifiers are not used. Suggestions from the zero-shot model look worth building in for vehicle makes, but that needs the model ported to run inside the program and a ground truth for the makes of unbadged cars first.",
+    "why": "The classifiers trained on car photographs answered almost at random on CCTV close-ups, and the pedestrian gender model was wrong on clear cases. The zero-shot model named the Nissan, Kia and Audi correctly, and with its suggestions Haiku named the Audi in all three runs, which it never did before, for 1% more cost. The overall score did not move beyond the spread between runs: 90.8% against 89.6% on the street video and 79.4% against 81.0% on the fly-tipping video. In one exported run Haiku reported a make for 11 vehicles instead of 2; three are confirmed by the ground truth and the rest look right but are unconfirmed.",
+    "tables": [
+      {
+        "caption": "Models run on the close-ups (no cost)",
+        "columns": [
+          "Model",
+          "Trained for",
+          "Result"
+        ],
+        "rows": [
+          [
+            "dima806/car_brands_image_detection",
+            "55 car brands",
+            "Near random; top answer rarely above 0.3"
+          ],
+          [
+            "dima806/car_models_image_detection",
+            "323 car models",
+            "None of the badged cars right"
+          ],
+          [
+            "anonauthors/stanford_cars-ConvNeXt-base",
+            "196 car models of 2012",
+            "Wrong, often with high confidence"
+          ],
+          [
+            "NTQAI/pedestrian_gender_recognition",
+            "Man or woman, surveillance crops",
+            "Wrong on several clear cases"
+          ],
+          [
+            "NTQAI/pedestrian_age_recognition",
+            "Age group",
+            "Answers 16 to 30 for almost everyone"
+          ],
+          [
+            "Awiros/person-attribute-recognition",
+            "17 attributes, CCTV",
+            "Not testable: class names are not published"
+          ],
+          [
+            "google/siglip2-so400m-patch14-384 (zero-shot)",
+            "Any text label",
+            "Nissan, Kia and Audi right; man or woman right when it is clear"
+          ]
+        ]
+      },
+      {
+        "caption": "Details mode with Claude Haiku 5.5, three runs each",
+        "columns": [
+          "Variant",
+          "Street: detail facts",
+          "Range",
+          "Street: cost",
+          "Fly-tipping: detail facts",
+          "Range",
+          "Fly-tipping: cost"
+        ],
+        "rows": [
+          [
+            "No suggestions (in use)",
+            "89.6%",
+            "89.5 to 89.9%",
+            "$0.1653",
+            "81.0%",
+            "78.6 to 83.3%",
+            "$0.0265"
+          ],
+          [
+            "With zero-shot suggestions",
+            "90.8%",
+            "89.5 to 91.6%",
+            "$0.1672",
+            "79.4%",
+            "76.2 to 83.3%",
+            "$0.0259"
+          ]
+        ]
+      },
+      {
+        "caption": "Vehicle makes with a clear badge in the street video (runs that named the make, of three)",
+        "columns": [
+          "Vehicle",
+          "No suggestions",
+          "With suggestions"
+        ],
+        "rows": [
+          [
+            "Blue Nissan, 34 to 37 s",
+            "3",
+            "3"
+          ],
+          [
+            "Parked Kia, 122 to 133 s",
+            "3",
+            "3"
+          ],
+          [
+            "White Audi, 150 to 152 s",
+            "0",
+            "3"
+          ],
+          [
+            "Black Hyundai, 452 to 453 s",
+            "0",
+            "0"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "The zero-shot model answers with high confidence on partial views too: 0.96 for Hyundai on a corner of the Kia, 0.82 for Toyota on one view of the Honda. That is why only whole views were used for suggestions.",
+      "It also picks man or woman for people seen from behind, where a viewer could not tell. The fact lists do not check man or woman, so the effect of those suggestions was not measured.",
+      "Haiku did not follow every suggestion: it left out Volkswagen for a blurred sedan and Ram for the Montréal pickup. Twice it wrote the remark 'classifier suggestion, not confirmed' into the make itself, which would have to be cleaned out.",
+      "The black Hyundai gets no close-up, because its event has more than six subjects, so no suggestion reaches the model for it.",
+      "On the night-time fly-tipping video the zero-shot model gave no make above 0.85, which is right: none can be read there.",
+      "SigLIP 2 so400m has about 1.1 billion parameters and was run in Python; inside the program it would have to run through ONNX Runtime like the detector. Its time per close-up was not measured."
     ]
   }
 ]
