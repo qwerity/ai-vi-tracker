@@ -45,6 +45,14 @@ second (an object left or uncovered, the camera moving, lighting) or leave it em
 burned-in timestamp exactly and in full as shown (date, time and weekday), and the camera label. Reply \
 with a single JSON object matching the schema.";
 
+/// Added to [`DETAIL_PROMPT`] only when a close-up carries a hint, so that describing without
+/// hints stays exactly as measured.
+pub const HINT_PROMPT: &str = " A close-up's label may end with a suggestion from an automatic \
+classifier: a likely vehicle make, or whether a person looks like a man or a woman. The classifier is \
+usually right but can be wrong. Give a suggested make when the vehicle's badge or shape agrees with it \
+or does not contradict it, and use a suggested man or woman unless what you see contradicts it; ignore \
+a suggestion that does not fit what you see.";
+
 /// An enlarged cut-out of one detected person or vehicle, saved as a JPEG.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CloseUpImage {
@@ -53,6 +61,8 @@ pub struct CloseUpImage {
     pub label: String,
     /// Second of the video the cut-out is from.
     pub second: u32,
+    /// What a classifier suggests about the subject, e.g. `the make is probably Audi`.
+    pub hint: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -175,6 +185,14 @@ pub fn detail_schema() -> Value {
     })
 }
 
+fn close_up_label(close_up: &CloseUpImage) -> String {
+    let subject = format!("Close-up of a {} at second {}, enlarged", close_up.label, close_up.second);
+    match &close_up.hint {
+        Some(hint) => format!("{subject}. A classifier suggests {hint}:"),
+        None => format!("{subject}:"),
+    }
+}
+
 async fn detail_messages(
     units: &[SecondUnit],
     event: &Event,
@@ -183,12 +201,16 @@ async fn detail_messages(
 ) -> Result<Value, LlmError> {
     let mut content = frame_parts(units, event, camera_moved).await?;
     for close_up in close_ups {
-        let label = format!("Close-up of a {} at second {}, enlarged:", close_up.label, close_up.second);
-        content.push(json!({"type": "text", "text": label}));
+        content.push(json!({"type": "text", "text": close_up_label(close_up)}));
         content.push(image_part(&close_up.path).await?);
     }
+    let prompt = if close_ups.iter().any(|close_up| close_up.hint.is_some()) {
+        format!("{DETAIL_PROMPT}{HINT_PROMPT}")
+    } else {
+        DETAIL_PROMPT.to_owned()
+    };
     Ok(json!([
-        {"role": "system", "content": DETAIL_PROMPT},
+        {"role": "system", "content": prompt},
         {"role": "user", "content": content},
     ]))
 }
@@ -259,6 +281,22 @@ mod tests {
         assert_eq!(
             description.seconds[1].actors,
             vec!["woman (P1): red jacket, black trousers; with white bag".to_owned(), "X9".to_owned()]
+        );
+    }
+
+    #[test]
+    fn a_hint_is_added_to_the_label_of_its_close_up_only() {
+        let mut close_up = CloseUpImage {
+            path: PathBuf::from("e_0000_0.jpg"),
+            label: "car".to_owned(),
+            second: 7,
+            hint: None,
+        };
+        assert_eq!(close_up_label(&close_up), "Close-up of a car at second 7, enlarged:");
+        close_up.hint = Some("the make is probably Audi".to_owned());
+        assert_eq!(
+            close_up_label(&close_up),
+            "Close-up of a car at second 7, enlarged. A classifier suggests the make is probably Audi:"
         );
     }
 

@@ -50,6 +50,11 @@ struct Common {
     /// of the detector model. For comparing detectors.
     #[arg(long, global = true)]
     detections: Option<PathBuf>,
+    /// Suggestions from a classifier (JSON object: close-up file name to text, e.g.
+    /// `{"e_0003_1.jpg": "the make is probably Audi"}`), passed to the describing model with
+    /// that close-up. For testing classifiers.
+    #[arg(long, global = true)]
+    hints: Option<PathBuf>,
     /// Model that describes events from video clips (the two clip modes); it must accept video.
     #[arg(long, global = true, default_value = "meta/muse-ember")]
     video_model: String,
@@ -248,6 +253,12 @@ fn pipeline_config(common: &Common) -> anyhow::Result<Arc<PipelineConfig>> {
     config.clip.max_width = common.clip_width;
     config.close_ups = common.close_ups;
     config.detections.clone_from(&common.detections);
+    if let Some(path) = &common.hints {
+        let text =
+            std::fs::read_to_string(path).with_context(|| format!("reading hints {}", path.display()))?;
+        config.hints =
+            serde_json::from_str(&text).with_context(|| format!("parsing hints {}", path.display()))?;
+    }
     Ok(Arc::new(config))
 }
 

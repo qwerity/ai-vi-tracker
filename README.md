@@ -77,6 +77,11 @@ activity gate and close-up rules in place of the YOLO model. The file is
 keyed by the frame file names that `plan --out DIR` writes to `DIR/frames`, with boxes as
 fractions of the frame size and COCO class names as labels.
 
+To test a classifier the same way, pass `--hints FILE`: a JSON object from close-up file name
+(as written by `plan --out DIR` to `DIR/closeups`) to a suggestion such as
+`"the make is probably Audi"`. The describing model is shown the suggestion with that close-up
+and told it can be wrong.
+
 ## Layout
 
 | Crate | Role |

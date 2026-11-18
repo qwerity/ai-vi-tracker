@@ -93,6 +93,9 @@ pub struct PipelineConfig {
     /// Detections saved by another detector, replayed in place of the detector model: for
     /// comparing detectors through the same gate and close-up rules.
     pub detections: Option<PathBuf>,
+    /// Suggestions from a classifier, by close-up file name (e.g. `e_0003_1.jpg`), passed to
+    /// the describing model with that close-up: for testing classifiers before porting them.
+    pub hints: HashMap<String, String>,
 }
 
 impl PipelineConfig {
@@ -109,6 +112,7 @@ impl PipelineConfig {
             clip: ClipOptions::default(),
             close_ups: 6,
             detections: None,
+            hints: HashMap::new(),
         }
     }
 }
@@ -234,12 +238,14 @@ fn cut_close_ups(
                 .into_iter()
                 .enumerate()
                 .map(|(number, close_up)| {
-                    let path = folder.join(format!("e_{:04}_{number}.jpg", event.index));
+                    let name = format!("e_{:04}_{number}.jpg", event.index);
+                    let path = folder.join(&name);
                     save_close_up(&close_up.frame.path, &close_up.bbox, &path)?;
                     Ok(CloseUpImage {
                         path,
                         label: close_up.label.to_owned(),
                         second: close_up.frame.second(),
+                        hint: config.hints.get(&name).cloned(),
                     })
                 })
                 .collect()
