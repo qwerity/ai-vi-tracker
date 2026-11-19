@@ -59,5 +59,5 @@ why, tables, notes); that file is the project's decision log and is shown in the
 ## Not in git
 
 `.env` (API keys: never print or log their values), `data/`, `target/`, the detector model
-`models/yolo26s.onnx`, and the test videos except `tests/fixtures/1_360p_sd.mp4`. The ground
+`models/yolo26s.onnx`, and the test videos. The ground
 truth and fact files in `tests/fixtures/` are in git and are what `score` and `bench` use.

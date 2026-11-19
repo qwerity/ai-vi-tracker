@@ -64,8 +64,7 @@ video's expected facts.
 | `tests/fixtures/1_1080p_5001k.mp4` | Newport City Council fly-tipping video from Facebook (`yt-dlp`), 49 s: four incidents at one utility cabinet, one of them at night | `1_ground_truth.jsonl` (54 records), `1_facts.json` (21 facts), `1_details.json` (42 detail facts) |
 | `tests/fixtures/2_1080p.mp4` | Street camera compilation supplied by the user, 467 s, about 21 clips | `2_ground_truth.jsonl` (467 records, segment level), `2_facts.json` (44 facts), `2_details.json` (238 detail facts) |
 
-Only `1_360p_sd.mp4` is in git; the other videos are too large. The other `1_*.mp4` files are
-lower-quality versions of the first video used for the frame-size test.
+Neither video is in git; they are too large.
 
 Both ground truths were written in a Claude Code session by viewing frames, not through an
 API. They come from the same model family that is scored and the fact lists were adjusted

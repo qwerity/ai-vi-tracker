@@ -113,7 +113,7 @@ The list of makes is in that script; exporting again after changing it rewrites 
 | `crates/server` (`vit-server`) | Web server and the browser UI (`ui/index.html`) |
 | `crates/cli` (`vi-tracker`) | The binary |
 
-The test videos and the detector model are not in git (size). `tests/fixtures/1_*.mp4` come from
+The test videos and the detector model are not in git (size). `tests/fixtures/1_1080p_5001k.mp4` comes from
 the Facebook video named in `HANDOFF.md` via `yt-dlp`; `2_1080p.mp4` was supplied separately.
 
 ## Measuring changes

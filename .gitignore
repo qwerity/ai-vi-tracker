@@ -4,7 +4,6 @@ data/
 
 # Large binaries: see README for how to obtain them
 tests/fixtures/*.mp4
-!tests/fixtures/1_360p_sd.mp4
 models/*.onnx
 *.pt
 
