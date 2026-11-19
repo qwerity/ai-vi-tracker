@@ -1979,6 +1979,17 @@
             "81.0%",
             "78.6 to 83.3%",
             "$0.0260"
+          ],
+          [
+            "With make classifier, close-ups enlarged at most 2 times (in use when the option is on)",
+            "91.1%",
+            "89.8 to 92.3%",
+            "10, 10, 9",
+            "202 s (run alone)",
+            "$0.1684",
+            "80.2%",
+            "76.2 to 83.3%",
+            "$0.0264"
           ]
         ]
       }
@@ -1991,9 +2002,9 @@
       "On the night-time fly-tipping video the zero-shot model gave no make above 0.85, which is right: none can be read there.",
       "SigLIP 2 so400m has about 1.1 billion parameters and was run in Python; inside the program it would have to run through ONNX Runtime like the detector. Its time per close-up was not measured.",
       "The Rust version of the classifier gives the same 29 suggestions on the street video as the Python version. Two earlier tables in this entry use the fact list before the seven makes were added (238 facts), so their percentages are not comparable with the last table.",
-      "One wrong-make check fails in two of three runs with the classifier: a small blurred sedan at 323 to 328 s, whose make cannot be told by eye, is suggested as a Volkswagen at 0.90 and the word reaches the description. Whole-view and score limits do not catch a view that is whole but blurred; a limit on how much a close-up was enlarged was not tested.",
       "Both benches ran at the same time, so the times of the detecting step are both higher than usual; the difference between them is what the classifier adds.",
-      "The seven added makes were identified by one viewer from body shape, lights and badges; they are in tests/fixtures/2_details.json."
+      "The seven added makes were identified by one viewer from body shape, lights and badges; they are in tests/fixtures/2_details.json.",
+      "The first built-in version suggested Volkswagen at 0.90 for a small blurred sedan at 323 to 328 s whose make cannot be told by eye, and the word reached the description in two of three runs. Every supported suggestion on the street video came from a close-up enlarged at most 1.7 times and the five doubtful ones from 2.2 times or more, so close-ups enlarged more than 2 times are no longer classified. With that limit 24 of 29 suggestions remain, the Volkswagen is reported in no run, and no known make is lost. The limit was chosen on this one video."
     ]
   }
 ]
