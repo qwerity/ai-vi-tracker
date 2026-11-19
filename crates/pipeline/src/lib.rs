@@ -264,13 +264,13 @@ fn cut_close_ups(
                 .map(|(number, close_up)| {
                     let name = format!("e_{:04}_{number}.jpg", event.index);
                     let path = folder.join(&name);
-                    save_close_up(&close_up.frame.path, &close_up.bbox, &path)?;
+                    let enlarged = save_close_up(&close_up.frame.path, &close_up.bbox, &path)?;
                     let mut hint = config.hints.get(&name).cloned();
                     if let (None, Some(classifier), true) =
                         (&hint, classifier.as_mut(), MAKE_LABELS.contains(&close_up.label))
                     {
                         hint = classifier
-                            .classify(&path)?
+                            .classify(&path, enlarged)?
                             .map(|(make, _)| format!("the make is probably {make}"));
                     }
                     Ok(CloseUpImage {

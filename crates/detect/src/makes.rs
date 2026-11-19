@@ -24,11 +24,16 @@ pub struct MakeOptions {
     /// cut off by the frame edge or hidden behind another gives a tall, narrow close-up,
     /// and on those the model answers confidently and wrongly.
     pub min_aspect: f32,
+    /// Close-ups enlarged more than this many times are not classified: a small, distant
+    /// vehicle is blurred after enlarging, and the model still answers confidently. On the
+    /// street test video every supported answer came from a close-up enlarged at most 1.7
+    /// times and the doubtful ones from 2.2 times or more.
+    pub max_enlargement: f32,
 }
 
 impl Default for MakeOptions {
     fn default() -> Self {
-        Self { min_score: 0.85, min_width: 500, min_aspect: 1.2 }
+        Self { min_score: 0.85, min_width: 500, min_aspect: 1.2, max_enlargement: 2.0 }
     }
 }
 
@@ -85,11 +90,17 @@ impl MakeClassifier {
     }
 
     /// The make of the vehicle in a saved close-up and its probability, or `None` when the
-    /// close-up is not a whole view or no make is likely enough.
+    /// close-up is not a whole view, was enlarged too much, or no make is likely enough.
+    ///
+    /// `enlarged` is how many times the close-up was enlarged when it was cut, as returned
+    /// by [`crate::save_close_up`].
     ///
     /// # Errors
     /// Returns a [`DetectError`] if the close-up cannot be read or inference fails.
-    pub fn classify(&mut self, close_up: &Path) -> Result<Option<(&str, f32)>, DetectError> {
+    pub fn classify(&mut self, close_up: &Path, enlarged: f32) -> Result<Option<(&str, f32)>, DetectError> {
+        if enlarged > self.options.max_enlargement {
+            return Ok(None);
+        }
         let image = crate::open_rgb(close_up)?;
         let (width, height) = image.dimensions();
         #[expect(clippy::cast_precision_loss)]
