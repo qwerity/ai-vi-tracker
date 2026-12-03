@@ -2006,5 +2006,192 @@
       "The seven added makes were identified by one viewer from body shape, lights and badges; they are in tests/fixtures/2_details.json.",
       "The first built-in version suggested Volkswagen at 0.90 for a small blurred sedan at 323 to 328 s whose make cannot be told by eye, and the word reached the description in two of three runs. Every supported suggestion on the street video came from a close-up enlarged at most 1.7 times and the five doubtful ones from 2.2 times or more, so close-ups enlarged more than 2 times are no longer classified. With that limit 24 of 29 suggestions remain, the Volkswagen is reported in no run, and no known make is lost. The limit was chosen on this one video."
     ]
+  },
+  {
+    "slug": "example-prompts-and-hosted-vlm",
+    "title": "YOLO-World, YOLOE with an example picture, and the hosted Ultralytics VLM",
+    "question": "The earlier word-prompted detectors found neither the mattress nor the night bag, and YOLO-World did not load then. Does YOLO-World find them, does YOLOE find them when shown an example picture instead of a word, and does the new hosted Ultralytics VLM find them? Could the VLM do part of the paid model's work for less?",
+    "tested": "The fly-tipping video at 3 frames a second (148 frames), scored per ground-truth second. Locally on this Mac: YOLO-World v2 x and YOLOE-26x with word prompts, and YOLOE-26x with six example boxes drawn on frames of the same video (the mattress, the trolley, the rubbish pile by the cabinet, the rubbish by the grey wall, the pale bag in daylight and the bag at night), each at 640 and 1920 pixels. Hosted: Ultralytics VLM (vlm-2b, 2 billion parameters) through the Inference API with an API key, with short and with descriptive word prompts, one run each. An example is scored on its own object with its own second left out and, where the video has a second object of the same kind, on that other object. Boxes were checked against where the objects are on drawn frames.",
+    "decision": "None of them is built in. Naming dumped objects stays with Claude Haiku 5.5.",
+    "why": "YOLO-World found no mattress, rubbish or bag at all. YOLOE with words still found no mattress. With an example picture YOLOE finds the same object again, which the program does not need because the describing model already sees it; shown one rubbish pile it found the other at 1920 pixels, but shown one bag it found the other bag in no frame. The VLM is the first detector tested here that finds the mattress (all 9 seconds, no false alarm) and the night bag (6 of the 7 seconds it lay on the ground), on the objects themselves. It does not make processing cheaper: it only returns boxes for the names it is given, so the describing model is still needed for what people do, what vehicles look like and what changed, and the VLM would be an extra step. It is free only for a limited time, no price after that is published, and the API allows 100 requests a minute, so one video of 467 seconds at the 5 frames a second the pipeline samples would take at least 23 minutes of calls against 389 seconds for the whole current run.",
+    "tables": [
+      {
+        "caption": "Word prompts: seconds found of seconds expected (+ seconds with a false alarm). Local models at confidence 0.15; the VLM gives no confidence.",
+        "columns": [
+          "Model",
+          "Input",
+          "ms per frame",
+          "Mattress",
+          "Rubbish pile",
+          "Trolley",
+          "Bag on the ground"
+        ],
+        "rows": [
+          [
+            "YOLO-World v2 x",
+            "640 px",
+            "148",
+            "0/9",
+            "0/11",
+            "5/19",
+            "0/10"
+          ],
+          [
+            "YOLO-World v2 x",
+            "1920 px",
+            "966",
+            "0/9",
+            "0/11",
+            "6/19",
+            "0/10"
+          ],
+          [
+            "YOLOE-26x",
+            "640 px",
+            "145",
+            "0/9 (+2)",
+            "1/11 (+2)",
+            "1/19",
+            "0/10"
+          ],
+          [
+            "YOLOE-26x",
+            "1920 px",
+            "1084",
+            "0/9",
+            "6/11 (+2)",
+            "3/19",
+            "0/10 (+1)"
+          ],
+          [
+            "Ultralytics VLM, short words",
+            "full frame, hosted",
+            "1178",
+            "9/9",
+            "11/11 (+32)",
+            "11/19",
+            "9/10 (+4)"
+          ],
+          [
+            "Ultralytics VLM, descriptive words",
+            "full frame, hosted",
+            "1155",
+            "9/9 (+14)",
+            "11/11 (+28)",
+            "11/19",
+            "9/10 (+1)"
+          ]
+        ]
+      },
+      {
+        "caption": "YOLOE-26x shown an example box: seconds found (+ false alarms) at confidence 0.15",
+        "columns": [
+          "Example",
+          "Scored on",
+          "640 px",
+          "1920 px"
+        ],
+        "rows": [
+          [
+            "Mattress",
+            "Same mattress",
+            "6/8",
+            "8/8 (+2)"
+          ],
+          [
+            "Trolley",
+            "Same trolley",
+            "7/18",
+            "18/18 (+8)"
+          ],
+          [
+            "Rubbish by the cabinet",
+            "Same pile",
+            "0/4",
+            "3/4"
+          ],
+          [
+            "Rubbish by the cabinet",
+            "Rubbish by the wall",
+            "1/6",
+            "6/6"
+          ],
+          [
+            "Rubbish by the wall",
+            "Same pile",
+            "5/5 (+2)",
+            "5/5 (+8)"
+          ],
+          [
+            "Rubbish by the wall",
+            "Rubbish by the cabinet",
+            "0/5 (+2)",
+            "0/5 (+8)"
+          ],
+          [
+            "Bag in daylight",
+            "Same bag",
+            "2/2 (+1)",
+            "2/2 (+1)"
+          ],
+          [
+            "Bag in daylight",
+            "Bag at night",
+            "0/7 (+1)",
+            "0/7 (+1)"
+          ],
+          [
+            "Bag at night",
+            "Same bag",
+            "5/6 (+2)",
+            "5/6 (+7)"
+          ],
+          [
+            "Bag at night",
+            "Bag in daylight",
+            "1/3 (+2)",
+            "0/3 (+7); counted 3/3, but every box was on a piece of paper on the tarmac"
+          ]
+        ]
+      },
+      {
+        "caption": "Cost and time per video",
+        "columns": [
+          "",
+          "Street video, 467 s",
+          "Fly-tipping video, 49 s"
+        ],
+        "rows": [
+          [
+            "Current run (details mode, Claude Haiku 5.5), measured",
+            "$0.1653, 389 s",
+            "$0.0265, 54 s"
+          ],
+          [
+            "Ultralytics VLM calls at 5 frames a second",
+            "2,335 calls",
+            "247 calls"
+          ],
+          [
+            "Their price now",
+            "$0 (free for a limited time)",
+            "$0 (free for a limited time)"
+          ],
+          [
+            "Shortest time at 100 calls a minute",
+            "23 min",
+            "2.5 min"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "Expected seconds come from the objects listed in tests/fixtures/1_ground_truth.jsonl; seconds where a bag is carried count neither way. These counts differ from the earlier word-prompt test, so its table is not comparable.",
+      "At confidence 0.05 the local models find a little more and raise many more false alarms, for example YOLOE-26x at 1920 px with the trolley example 18/18 (+20) and with the night-bag example 6/6 (+19).",
+      "Most of the VLM's rubbish false alarms are on real litter, the board lying on the tarmac and the dumped bag, which the ground truth does not call a pile; 'pile of rubbish' fires on almost any rubbish. Its bag hits before the cut at 5 s are on a small object at the foot of the cabinet where the pile lies later, and one counted day-bag second (26) was found at the wrong place, so 8 of its 9 bag seconds are on the bag. 'Dumped mattress' also fired in 14 seconds without a mattress, on rubbish, litter and the board at night.",
+      "Short words were mattress, pile of rubbish, shopping trolley and bag; descriptive words were dumped mattress, fly-tipped pile of rubbish, wheeled shopping trolley and bag left on the ground.",
+      "The API takes the classes as repeated form fields, rejects a conf field and returns no confidence. Its times include the upload from this Mac. The API pages state no data-retention policy. Ultralytics says Enterprise customers can run the VLM on their own machines; its weights are not published.",
+      "Local times are from Python on this Mac and are not comparable with the Rust figure for YOLO26s. The example boxes were drawn by eye on frames of the same video, so the same-object results are an upper bound."
+    ]
   }
 ]
