@@ -2010,10 +2010,10 @@
   {
     "slug": "example-prompts-and-hosted-vlm",
     "title": "YOLO-World, YOLOE with an example picture, and the hosted Ultralytics VLM",
-    "question": "The earlier word-prompted detectors found neither the mattress nor the night bag, and YOLO-World did not load then. Does YOLO-World find them, does YOLOE find them when shown an example picture instead of a word, and does the new hosted Ultralytics VLM find them? Could the VLM do part of the paid model's work for less?",
-    "tested": "The fly-tipping video at 3 frames a second (148 frames), scored per ground-truth second. Locally on this Mac: YOLO-World v2 x and YOLOE-26x with word prompts, and YOLOE-26x with six example boxes drawn on frames of the same video (the mattress, the trolley, the rubbish pile by the cabinet, the rubbish by the grey wall, the pale bag in daylight and the bag at night), each at 640 and 1920 pixels. Hosted: Ultralytics VLM (vlm-2b, 2 billion parameters) through the Inference API with an API key, with short and with descriptive word prompts, one run each. An example is scored on its own object with its own second left out and, where the video has a second object of the same kind, on that other object. Boxes were checked against where the objects are on drawn frames.",
+    "question": "The earlier word-prompted detectors found neither the mattress nor the night bag, and YOLO-World did not load then. Does YOLO-World find them, does YOLOE find them when shown an example picture instead of a word, and does the new hosted Ultralytics VLM find them? Could the VLM do part of the paid model's work for less? And can it find the details the describing model misses?",
+    "tested": "The fly-tipping video at 3 frames a second (148 frames), scored per ground-truth second. Locally on this Mac: YOLO-World v2 x and YOLOE-26x with word prompts, and YOLOE-26x with six example boxes drawn on frames of the same video (the mattress, the trolley, the rubbish pile by the cabinet, the rubbish by the grey wall, the pale bag in daylight and the bag at night), each at 640 and 1920 pixels. Hosted: Ultralytics VLM (vlm-2b, 2 billion parameters) through the Inference API with an API key, with short and with descriptive word prompts, one run each. An example is scored on its own object with its own second left out and, where the video has a second object of the same kind, on that other object. Boxes were checked against where the objects are on drawn frames. Then the current pipeline was benched, three runs on each video, and the VLM was asked, on two or three frames each, for the details Claude Haiku 5.5 missed in most runs that a box can show (not makes or directions), each request with a decoy name that is in neither video ('red umbrella'). Its boxes were checked by eye.",
     "decision": "None of them is built in. Naming dumped objects stays with Claude Haiku 5.5.",
-    "why": "YOLO-World found no mattress, rubbish or bag at all. YOLOE with words still found no mattress. With an example picture YOLOE finds the same object again, which the program does not need because the describing model already sees it; shown one rubbish pile it found the other at 1920 pixels, but shown one bag it found the other bag in no frame. The VLM is the first detector tested here that finds the mattress (all 9 seconds, no false alarm) and the night bag (6 of the 7 seconds it lay on the ground), on the objects themselves. It does not make processing cheaper: it only returns boxes for the names it is given, so the describing model is still needed for what people do, what vehicles look like and what changed, and the VLM would be an extra step. It is free only for a limited time, no price after that is published, and the API allows 100 requests a minute, so one video of 467 seconds at the 5 frames a second the pipeline samples would take at least 23 minutes of calls against 389 seconds for the whole current run.",
+    "why": "YOLO-World found no mattress, rubbish or bag at all. YOLOE with words still found no mattress. With an example picture YOLOE finds the same object again, which the program does not need because the describing model already sees it; shown one rubbish pile it found the other at 1920 pixels, but shown one bag it found the other bag in no frame. The VLM is the first detector tested here that finds the mattress (all 9 seconds, no false alarm) and the night bag (6 of the 7 seconds it lay on the ground), on the objects themselves. It does not make processing cheaper: it only returns boxes for the names it is given, so the describing model is still needed for what people do, what vehicles look like and what changed, and the VLM would be an extra step. It is free only for a limited time, no price after that is published, and the API allows 100 requests a minute, so one video of 467 seconds at the 5 frames a second the pipeline samples would take at least 23 minutes of calls against 389 seconds for the whole current run. Claude Haiku 5.5 already finds every fact about the mattress, the bags, the trolley and the rubbish; the one it misses in all three runs, that the mattress was left behind, is not something a box shows. Asked for details Haiku missed, the VLM boxed 15 of 25 correctly and found nothing for 8; it never boxed the decoy, but it called a cyclist wearing a helmet a cyclist without one, and boxed another car's rear light as headlights on. It only answers whether a named thing is there: the right name, such as 'khaki shorts' or 'black sun visor', has to be asked for, and these names were written knowing the answers.",
     "tables": [
       {
         "caption": "Word prompts: seconds found of seconds expected (+ seconds with a false alarm). Local models at confidence 0.15; the VLM gives no confidence.",
@@ -2163,6 +2163,11 @@
         ],
         "rows": [
           [
+            "Current run (details mode, Claude Haiku 5.5), this bench, three runs",
+            "$0.1641, 422 s, details 87.8%",
+            "$0.0269, 66 s, details 83.3%"
+          ],
+          [
             "Current run (details mode, Claude Haiku 5.5), measured",
             "$0.1653, 389 s",
             "$0.0265, 54 s"
@@ -2183,6 +2188,143 @@
             "2.5 min"
           ]
         ]
+      },
+      {
+        "caption": "Details Claude Haiku 5.5 missed in most of three runs, asked of the VLM by name on 2 or 3 frames each",
+        "columns": [
+          "Video",
+          "Detail",
+          "VLM",
+          "Checked by eye"
+        ],
+        "rows": [
+          [
+            "Fly-tipping",
+            "Black sun visor over the windscreen",
+            "Found in 1 of 3 frames",
+            "On the visor"
+          ],
+          [
+            "Fly-tipping",
+            "Tailgate hanging open",
+            "Not found",
+            "–"
+          ],
+          [
+            "Fly-tipping",
+            "Driver climbs into the cab",
+            "Found in 1 of 3 frames, open door in 2",
+            "On the person and the door"
+          ],
+          [
+            "Fly-tipping",
+            "Night person's hair tied up",
+            "Not found",
+            "–"
+          ],
+          [
+            "Fly-tipping",
+            "Mattress person: shorts, light grey",
+            "Found in 2 of 3 frames",
+            "On the shorts"
+          ],
+          [
+            "Fly-tipping",
+            "Mattress person: light trainers",
+            "Not found",
+            "–"
+          ],
+          [
+            "Fly-tipping",
+            "Mattress person: bald head",
+            "Found in 2 of 3 frames",
+            "On the head"
+          ],
+          [
+            "Street",
+            "Woman's dark hair tied up",
+            "Not found",
+            "–"
+          ],
+          [
+            "Street",
+            "Red dog lead",
+            "A 'dog leash' in 1 of 3 frames",
+            "Wrong: on the dogs, not the lead"
+          ],
+          [
+            "Street",
+            "Bald man: khaki shorts, bald head",
+            "Found in 2 and 3 of 3 frames",
+            "On the shorts and the head"
+          ],
+          [
+            "Street",
+            "Bald man: small blue bag, pink lead",
+            "Not found",
+            "–"
+          ],
+          [
+            "Street",
+            "Black and white dog",
+            "Found in 2 of 2 frames",
+            "On the dog"
+          ],
+          [
+            "Street",
+            "Rainwear",
+            "Found in 1 of 3 frames",
+            "On the person"
+          ],
+          [
+            "Street",
+            "Patterned backpack",
+            "Found in 2 of 3 frames",
+            "On the backpack"
+          ],
+          [
+            "Street",
+            "Adult cyclist's sunglasses",
+            "Not found",
+            "–"
+          ],
+          [
+            "Street",
+            "Second cyclist without a helmet",
+            "Both cyclists called helmetless",
+            "Wrong for the one wearing a helmet"
+          ],
+          [
+            "Street",
+            "Refuse lorry: white cab, yellow arm",
+            "Found in 2 of 3 frames",
+            "On the cab and the arm"
+          ],
+          [
+            "Street",
+            "Pickup: four-door crew cab",
+            "Found in 2 of 3 frames",
+            "On the pickup"
+          ],
+          [
+            "Street",
+            "Pickup: headlights on",
+            "Found in 1 of 3 frames",
+            "On its lights, and also on another car's rear light"
+          ],
+          [
+            "Street",
+            "Phone number on the tanker",
+            "Found in 1 of 3 frames",
+            "On the number on the cab door"
+          ],
+          [
+            "Street",
+            "Box truck: red lettering",
+            "Found in 1 of 2 frames",
+            "On the lettering"
+          ]
+        ]
       }
     ],
     "notes": [
@@ -2191,7 +2333,8 @@
       "Most of the VLM's rubbish false alarms are on real litter, the board lying on the tarmac and the dumped bag, which the ground truth does not call a pile; 'pile of rubbish' fires on almost any rubbish. Its bag hits before the cut at 5 s are on a small object at the foot of the cabinet where the pile lies later, and one counted day-bag second (26) was found at the wrong place, so 8 of its 9 bag seconds are on the bag. 'Dumped mattress' also fired in 14 seconds without a mattress, on rubbish, litter and the board at night.",
       "Short words were mattress, pile of rubbish, shopping trolley and bag; descriptive words were dumped mattress, fly-tipped pile of rubbish, wheeled shopping trolley and bag left on the ground.",
       "The API takes the classes as repeated form fields, rejects a conf field and returns no confidence. Its times include the upload from this Mac. The API pages state no data-retention policy. Ultralytics says Enterprise customers can run the VLM on their own machines; its weights are not published.",
-      "Local times are from Python on this Mac and are not comparable with the Rust figure for YOLO26s. The example boxes were drawn by eye on frames of the same video, so the same-object results are an upper bound."
+      "Local times are from Python on this Mac and are not comparable with the Rust figure for YOLO26s. The example boxes were drawn by eye on frames of the same video, so the same-object results are an upper bound.",
+      "Of the 25 details asked for (8 on the fly-tipping video, 17 on the street video), 15 were boxed on the right thing (5 and 10), the headlights half right, the helmet wrong and 8 not found (the red lead counted as not found). Each fact was asked on only 2 or 3 frames."
     ]
   }
 ]
