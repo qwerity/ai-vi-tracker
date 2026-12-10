@@ -7,8 +7,8 @@ describes only those; idle time costs nothing.
 ## Run the web UI
 
 ```
-./build.sh                                   # builds, and makes any missing model in models/
-./target/release/vi-tracker serve            # then open http://127.0.0.1:8080
+./build.sh                                   # builds into dist/, and makes any missing model in models/
+(cd dist && ./vi-tracker serve)              # then open http://127.0.0.1:8080
 ```
 
 Add a video in the page, wait for it to be analysed, then browse the events and timeline or
