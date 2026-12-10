@@ -7,7 +7,7 @@ describes only those; idle time costs nothing.
 ## Run the web UI
 
 ```
-cargo build --release
+./build.sh                                   # builds, and makes any missing model in models/
 ./target/release/vi-tracker serve            # then open http://127.0.0.1:8080
 ```
 
@@ -28,7 +28,8 @@ The "Investigations" page (`/#investigations`) lists what was tested while build
 content is `crates/store/investigations.json`, loaded into the database at start-up.
 
 Requirements: `ffmpeg` and `ffprobe` on `PATH`, the detector model at `models/yolo26s.onnx`,
-and `OPENROUTER_API_KEY` in the environment or in `.env`.
+and `OPENROUTER_API_KEY` in the environment or in `.env`. `./build.sh` makes the models that are
+missing; that needs `uv`.
 
 ## Command line
 
@@ -66,8 +67,7 @@ a long recording in one piece, which is why the whole-video mode sends clips.
 This is the only step that needs Python (through `uv`), and only when the file has to be made again:
 
 ```
-uvx --from ultralytics --with onnx --with onnxslim --with onnxruntime python -c "from ultralytics import YOLO; YOLO('yolo26s.pt').export(format='onnx', imgsz=[1088, 1920], opset=17, simplify=True)"
-mv yolo26s.onnx models/
+uv run tools/export_detector.py
 ```
 
 To compare another detector without porting it, save its boxes to a JSON file and pass
@@ -91,7 +91,7 @@ overrule. It costs no model calls and about 0.2 s per vehicle close-up. The mode
 in git) and its labels file `models/siglip2-makes.json` are written by:
 
 ```
-uvx --with torch --with transformers --with pillow --with sentencepiece --with protobuf --with onnx --with onnxruntime python tools/export_make_classifier.py
+uv run tools/export_make_classifier.py
 ```
 
 The list of makes is in that script; exporting again after changing it rewrites both files.

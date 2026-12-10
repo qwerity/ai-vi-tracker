@@ -1,4 +1,4 @@
-// pm2 process file. Build first (`cargo build --release`), then `pm2 start ecosystem.config.cjs`.
+// pm2 process file. Build first (`./build.sh`), then `pm2 start ecosystem.config.cjs`.
 module.exports = {
   apps: [
     {

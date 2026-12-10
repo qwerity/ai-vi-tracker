@@ -1,11 +1,13 @@
+# /// script
+# dependencies = ["torch", "transformers", "pillow", "sentencepiece", "protobuf", "onnx", "onnxruntime"]
+# ///
 """Exports the vehicle-make classifier used after the detector.
 
 Writes the image half of SigLIP 2 as an ONNX model and, next to it, the text embeddings of
 one prompt per make, so the program needs neither Python nor the text half at run time.
 
 Usage (from the repository root):
-    uvx --with torch --with transformers --with pillow --with sentencepiece --with protobuf \
-        --with onnx --with onnxruntime python tools/export_make_classifier.py
+    uv run tools/export_make_classifier.py
 """
 import json
 from pathlib import Path
