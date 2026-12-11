@@ -2336,5 +2336,74 @@
       "Local times are from Python on this Mac and are not comparable with the Rust figure for YOLO26s. The example boxes were drawn by eye on frames of the same video, so the same-object results are an upper bound.",
       "Of the 25 details asked for (8 on the fly-tipping video, 17 on the street video), 15 were boxed on the right thing (5 and 10), the headlights half right, the helmet wrong and 8 not found (the red lead counted as not found). Each fact was asked on only 2 or 3 frames."
     ]
+  },
+  {
+    "slug": "frames-per-second",
+    "title": "Does sampling 10 frames a second find more than 5?",
+    "question": "The detector and the motion check see 5 frames from each second of video. Can something that happens between those frames be missed, and does sampling 10 frames a second find more?",
+    "tested": "Both test videos, three runs each at 5 and at 10 frames a second (the new --frames-per-second option), details mode, everything else unchanged. The describing model still sees one frame per second plus close-ups in both cases.",
+    "decision": "Stay at 5 frames a second. The option stays for testing.",
+    "why": "10 frames a second found nothing new. On the street video it described 8 more seconds (380 against 372 of 468), but no active second was missed at either rate and the facts score is the same (99.1% against 99.0%). On the fly-tipping video the facts score fell from 96.0% to 89.7%: the bag left at night was not flagged as an environment change in any of the three runs at 10 frames, and was in all three at 5. Detecting took about twice as long at 10 frames (about 41 against 24 seconds on the short video, 403 against 196 on the long one), so a whole run of the street video took 584 seconds instead of 378.",
+    "tables": [
+      {
+        "caption": "Averages of three runs at each rate",
+        "columns": [
+          "Video",
+          "Frames a second",
+          "Facts",
+          "Details",
+          "Seconds described",
+          "Detecting",
+          "Whole run",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "Fly-tipping (49 s)",
+            "5",
+            "96.0%",
+            "81.0%",
+            "46 of 50",
+            "23.8 s",
+            "56.2 s",
+            "$0.0249"
+          ],
+          [
+            "Fly-tipping (49 s)",
+            "10",
+            "89.7%",
+            "80.2%",
+            "46 of 50",
+            "41.8 s",
+            "79.6 s",
+            "$0.0261"
+          ],
+          [
+            "Street (467 s)",
+            "5",
+            "99.0%",
+            "87.1%",
+            "372 of 468",
+            "195.5 s",
+            "377.8 s",
+            "$0.1631"
+          ],
+          [
+            "Street (467 s)",
+            "10",
+            "99.1%",
+            "88.1%",
+            "380 of 468",
+            "402.6 s",
+            "583.5 s",
+            "$0.1658"
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      "The motion check compares each sampled frame with the one before it, and its smallest moving area was set with frames 0.2 seconds apart. At 10 frames they are 0.1 seconds apart, so each pair changes less. That may be why the night bag was no longer flagged, but it was not checked further.",
+      "Scores vary by up to 13 points between runs of the same build; the details differences (under 1 point) are within that."
+    ]
   }
 ]
