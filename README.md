@@ -4,6 +4,8 @@ Understand what happens in a video second by second, store it as a searchable ti
 ask questions about it. A local detector decides which seconds matter; a vision-language model
 describes only those; idle time costs nothing.
 
+How it works, in pictures: [How vi-tracker watches a video](https://claude.ai/artifact/XSffnm9zjxT3836KW5oPDd).
+
 ## Run the web UI
 
 ```
