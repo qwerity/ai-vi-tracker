@@ -36,6 +36,9 @@ struct Common {
     /// ONNX detector model.
     #[arg(long, global = true, default_value = "models/yolo26s.onnx")]
     detector: PathBuf,
+    /// Frames sampled from each second of video for the detector and the motion check.
+    #[arg(long, global = true, default_value_t = 5, value_parser = clap::value_parser!(u32).range(1..=30))]
+    frames_per_second: u32,
     /// Model that describes events.
     #[arg(long, global = true, default_value = "anthropic/claude-haiku-5.5")]
     describe_model: String,
@@ -257,6 +260,7 @@ fn pipeline_config(common: &Common) -> anyhow::Result<Arc<PipelineConfig>> {
     }
     let mut config = PipelineConfig::new(common.detector.clone());
     config.mode = common.describe_mode;
+    config.prepare.per_second = common.frames_per_second;
     config.clip.fps = common.clip_fps;
     config.clip.max_width = common.clip_width;
     config.close_ups = common.close_ups;
